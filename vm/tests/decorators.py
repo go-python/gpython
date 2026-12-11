@@ -204,6 +204,44 @@ for expr, exc in [ ("undef", NameError),
     code = compile(codestr, "test", "exec")
     self.assertRaises(exc, eval, code, context)
 
+doc="test_annotated_method_with_noncallable_decorator"
+try:
+    class Link(str):
+        print_name = None
+
+        @print_name
+        def friendly_name(self) -> str:
+            return self.print_name or self
+except TypeError:
+    pass
+else:
+    raise AssertionError("a None decorator should raise TypeError")
+
+doc="test_decorated_closure_with_defaults_and_annotations"
+def make_function():
+    events = []
+    captured = "captured"
+
+    def record(event, value):
+        events.append(event)
+        return value
+
+    def decorate(func):
+        events.append("apply")
+        self.assertEqual(func.__annotations__, {"name": str, "return": tuple})
+        return func
+
+    @record("decorator", decorate)
+    def function(name: record("parameter", str) = record("default", "name"),
+                 *, flag=record("keyword default", True)) -> record("return", tuple):
+        return (captured, name, flag)
+
+    self.assertEqual(events, ["decorator", "default", "keyword default",
+                              "parameter", "return", "apply"])
+    return function
+
+self.assertEqual(make_function()(), ("captured", "name", True))
+
 doc="test_double"
 class C(object):
     @funcattrs(abc=1, xyz="haha")
