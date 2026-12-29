@@ -1,9 +1,10 @@
 # gpython
 
-[![Build Status](https://github.com/go-python/gpython/workflows/CI/badge.svg)](https://github.com/go-python/gpython/actions)
-[![codecov](https://codecov.io/gh/go-python/gpython/branch/main/graph/badge.svg)](https://codecov.io/gh/go-python/gpython)
-[![GoDoc](https://godoc.org/github.com/go-python/gpython?status.svg)](https://godoc.org/github.com/go-python/gpython)
-[![License](https://img.shields.io/badge/License-BSD--3-blue.svg)](https://github.com/go-python/gpython/blob/main/LICENSE)
+[![Build Status](https://github.com/donseba/gpython/workflows/CI/badge.svg)](https://github.com/donseba/gpython/actions)
+[![Go Reference](https://pkg.go.dev/badge/github.com/donseba/gpython.svg)](https://pkg.go.dev/github.com/donseba/gpython)
+[![License](https://img.shields.io/badge/License-BSD--3-blue.svg)](https://github.com/donseba/gpython/blob/main/LICENSE)
+
+This is a fork of [go-python/gpython](https://github.com/go-python/gpython), which is no longer maintained.
 
 gpython is a part re-implementation, part port of the Python 3.4
 interpreter in Go.  Although there are many areas of improvement,
@@ -24,16 +25,15 @@ modules are written in C not python.  The converted modules are:
   * builtins
   * marshal
   * math
+  * random
   * time
   * sys
 
 ## Install
 
-Download directly from the [releases page](https://github.com/go-python/gpython/releases) 
+With Go installed:
 
-Or if you have Go installed:
-
-    go install github.com/go-python/gpython
+    go install github.com/donseba/gpython
 
 ## Objectives
 
@@ -54,24 +54,73 @@ gpython currently:
  - Supports concurrent multi-interpreter ("multi-context") execution
 
 Speed hasn't been a goal of the conversions however it runs pystone at
-about 20% of the speed of CPython.  A [π computation test](https://github.com/go-python/gpython/tree/main/examples/pi_chudnovsky_bs.py) runs quicker under
+about 20% of the speed of CPython.  A [π computation test](https://github.com/donseba/gpython/tree/main/examples/pi_chudnovsky_bs.py) runs quicker under
 gpython as the Go long integer primitives are likely faster than the
 Python ones.
 
 @ncw started gpython in 2013 and work on is sporadic. If you or someone
 you know would be interested to take it futher, it would be much appreciated.
 
+## Running scripts of others
+
+A program that runs scripts written by its users can limit what they do:
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+defer cancel()
+
+pyCtx := py.NewContext(py.ContextOpts{
+	GoContext:  ctx,                        // stops the script, also inside try/except
+	MaxAlloc:   64 << 20,                   // bytes
+	MaxDepth:   200,                        // nested calls, 1000 when it is 0
+	Restricted: true,                       // no files, no input(), and only these modules
+	Modules:    []string{"math", "random"},
+	Stdout:     &out,
+})
+defer pyCtx.Close()
+
+module, err := pyCtx.ModuleInit(&py.ModuleImpl{
+	Info: py.ModuleInfo{Name: "script"},
+	Globals: py.StringDict{
+		"say": py.MustNewMethod("say", say, 0, "say(text)"), // a Go function
+	},
+})
+// ...
+code, err := py.Compile(source, "script", py.ExecMode, 0, true)
+// ...
+_, err = pyCtx.RunCode(code, module.Globals, module.Globals, nil)
+```
+
+When a limit is reached, `err` is the error of the Go context or a
+`*py.MemoryLimitError`. A script can not catch these.
+
+  * `MaxAlloc` is an estimate of everything a script makes, also of what it no
+    longer uses. It is not a hard limit of the process. Run hostile code in a
+    separate process with a limit of the operating system.
+  * A Go function that is given to a script has to watch the Go context itself.
+  * Use a `py.Context` from one goroutine at a time.
+
+## Differences with CPython
+
+Added since Python 3.4: f-strings, `_` in formats, and dicts that keep their order.
+Not supported:
+
+  * `[*a, *b]`, `{**a}`, `1_000`, `:=`, `match`, `async` and annotations of variables
+  * classes that extend a built-in type other than an exception, such as `class A(list)`
+  * `__hash__`: an instance is only the same key as itself
+  * the same random numbers as CPython after `random.seed()`
+
 ## Getting Started
 
-The [embedding example](https://github.com/go-python/gpython/tree/main/examples/embedding) demonstrates how to
+The [embedding example](https://github.com/donseba/gpython/tree/main/examples/embedding) demonstrates how to
 easily embed and invoke gpython from any Go application.
 
 Of interest, gpython is able to run multiple interpreter instances simultaneously,
 allowing you to embed gpython naturally into your Go application.  This makes it
 possible to use gpython in a server situation where complete interpreter 
-independence is paramount.  See this in action in the [multi-context example](https://github.com/go-python/gpython/tree/main/examples/multi-context).
+independence is paramount.  See this in action in the [multi-context example](https://github.com/donseba/gpython/tree/main/examples/multi-context).
  
-If you are looking to get involved, a light and easy place to start is adding more convenience functions to [py/util.go](https://github.com/go-python/gpython/tree/main/py/util.go).  See [notes.txt](https://github.com/go-python/gpython/blob/main/notes.txt) for bigger ideas.
+If you are looking to get involved, a light and easy place to start is adding more convenience functions to [py/util.go](https://github.com/donseba/gpython/tree/main/py/util.go).  See [notes.txt](https://github.com/donseba/gpython/blob/main/notes.txt) for bigger ideas.
 
 
 ## Other Projects of Interest

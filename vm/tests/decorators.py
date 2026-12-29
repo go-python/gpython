@@ -107,12 +107,11 @@ def notamethod(x):
 self.assertRaises(TypeError, notamethod, 1)
 
 doc="test_dotted"
-# FIXME class decorator
-# decorators = MiscDecorators()
-# @decorators.author('Cleese')
-# def foo(): return 42
-# self.assertEqual(foo(), 42)
-# self.assertEqual(foo.author, 'Cleese')
+decorators = MiscDecorators()
+@decorators.author('Cleese')
+def foo(): return 42
+self.assertEqual(foo(), 42)
+self.assertEqual(foo.author, 'Cleese')
 
 doc="test_argforms"
 def noteargs(*args, **kwds):
@@ -198,11 +197,49 @@ context = dict(nullval=None, unimp=unimp)
 
 for expr, exc in [ ("undef", NameError),
                    ("nullval", TypeError),
-                   ("nullval.attr", NameError), # FIXME    ("nullval.attr", AttributeError),
+                   ("nullval.attr", AttributeError),
                    ("unimp", NotImplementedError)]:
     codestr = "@%s\ndef f(): pass\nassert f() is None" % expr
     code = compile(codestr, "test", "exec")
     self.assertRaises(exc, eval, code, context)
+
+doc="test_annotated_method_with_noncallable_decorator"
+try:
+    class Link(str):
+        print_name = None
+
+        @print_name
+        def friendly_name(self) -> str:
+            return self.print_name or self
+except TypeError:
+    pass
+else:
+    raise AssertionError("a None decorator should raise TypeError")
+
+doc="test_decorated_closure_with_defaults_and_annotations"
+def make_function():
+    events = []
+    captured = "captured"
+
+    def record(event, value):
+        events.append(event)
+        return value
+
+    def decorate(func):
+        events.append("apply")
+        self.assertEqual(func.__annotations__, {"name": str, "return": tuple})
+        return func
+
+    @record("decorator", decorate)
+    def function(name: record("parameter", str) = record("default", "name"),
+                 *, flag=record("keyword default", True)) -> record("return", tuple):
+        return (captured, name, flag)
+
+    self.assertEqual(events, ["decorator", "default", "keyword default",
+                              "parameter", "return", "apply"])
+    return function
+
+self.assertEqual(make_function()(), ("captured", "name", True))
 
 doc="test_double"
 class C(object):
@@ -244,53 +281,53 @@ doc="test_eval_order"
 # performed in the above order for each decorator, but we should
 # iterate through the decorators in the reverse of the order they
 # appear in the source.
-# FIXME class decorator
-# actions = []
+
+actions = []
+
+def make_decorator(tag):
+    actions.append('makedec' + tag)
+    def decorate(func):
+        actions.append('calldec' + tag)
+        return func
+    return decorate
+
+class NameLookupTracer (object):
+    def __init__(self, index):
+        self.index = index
+
+    def __getattr__(self, fname):
+        if fname == 'make_decorator':
+            opname, res = ('evalname', make_decorator)
+        elif fname == 'arg':
+            opname, res = ('evalargs', str(self.index))
+        else:
+            assert False, "Unknown attrname %s" % fname
+        actions.append('%s%d' % (opname, self.index))
+        return res
+
+c1, c2, c3 = map(NameLookupTracer, [ 1, 2, 3 ])
+
+expected_actions = [ 'evalname1', 'evalargs1', 'makedec1',
+                     'evalname2', 'evalargs2', 'makedec2',
+                     'evalname3', 'evalargs3', 'makedec3',
+                     'calldec3', 'calldec2', 'calldec1' ]
+
+actions = []
+@c1.make_decorator(c1.arg)
+@c2.make_decorator(c2.arg)
+@c3.make_decorator(c3.arg)
+def foo(): return 42
+self.assertEqual(foo(), 42)
+
+self.assertEqual(actions, expected_actions)
+
+# Test the equivalence claim in chapter 7 of the reference manual.
 #
-# def make_decorator(tag):
-#     actions.append('makedec' + tag)
-#     def decorate(func):
-#         actions.append('calldec' + tag)
-#         return func
-#     return decorate
-#
-# class NameLookupTracer (object):
-#     def __init__(self, index):
-#         self.index = index
-#
-#     def __getattr__(self, fname):
-#         if fname == 'make_decorator':
-#             opname, res = ('evalname', make_decorator)
-#         elif fname == 'arg':
-#             opname, res = ('evalargs', str(self.index))
-#         else:
-#             assert False, "Unknown attrname %s" % fname
-#         actions.append('%s%d' % (opname, self.index))
-#         return res
-#
-# c1, c2, c3 = map(NameLookupTracer, [ 1, 2, 3 ])
-#
-# expected_actions = [ 'evalname1', 'evalargs1', 'makedec1',
-#                      'evalname2', 'evalargs2', 'makedec2',
-#                      'evalname3', 'evalargs3', 'makedec3',
-#                      'calldec3', 'calldec2', 'calldec1' ]
-#
-# actions = []
-# @c1.make_decorator(c1.arg)
-# @c2.make_decorator(c2.arg)
-# @c3.make_decorator(c3.arg)
-# def foo(): return 42
-# self.assertEqual(foo(), 42)
-#
-# self.assertEqual(actions, expected_actions)
-#
-# # Test the equivalence claim in chapter 7 of the reference manual.
-# #
-# actions = []
-# def bar(): return 42
-# bar = c1.make_decorator(c1.arg)(c2.make_decorator(c2.arg)(c3.make_decorator(c3.arg)(bar)))
-# self.assertEqual(bar(), 42)
-# self.assertEqual(actions, expected_actions)
+actions = []
+def bar(): return 42
+bar = c1.make_decorator(c1.arg)(c2.make_decorator(c2.arg)(c3.make_decorator(c3.arg)(bar)))
+self.assertEqual(bar(), 42)
+self.assertEqual(actions, expected_actions)
 
 doc="test_simple"
 def plain(x):

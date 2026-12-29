@@ -26,7 +26,7 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/py"
 )
 
 const (
@@ -227,7 +227,11 @@ func do_UNARY_INVERT(vm *Vm, arg int32) error {
 
 // Implements TOS = iter(TOS).
 func do_GET_ITER(vm *Vm, arg int32) error {
-	return vm.setTopAndCheckErr(py.Iter(vm.TOP()))
+	iterator, err := py.Iter(vm.TOP())
+	if err == nil {
+		vm.limits.Unwatch(iterator)
+	}
+	return vm.setTopAndCheckErr(iterator, err)
 }
 
 // Binary operations remove the top of the stack (TOS) and the second
@@ -238,6 +242,9 @@ func do_GET_ITER(vm *Vm, arg int32) error {
 func do_BINARY_POWER(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Pow(a, b); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.Pow(a, b, py.None))
 }
 
@@ -245,6 +252,9 @@ func do_BINARY_POWER(vm *Vm, arg int32) error {
 func do_BINARY_MULTIPLY(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Mul(a, b); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.Mul(a, b))
 }
 
@@ -274,6 +284,9 @@ func do_BINARY_MODULO(vm *Vm, arg int32) error {
 func do_BINARY_ADD(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Add(a, b); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.Add(a, b))
 }
 
@@ -295,6 +308,9 @@ func do_BINARY_SUBSCR(vm *Vm, arg int32) error {
 func do_BINARY_LSHIFT(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Lshift(a, b); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.Lshift(a, b))
 }
 
@@ -335,6 +351,9 @@ func do_BINARY_OR(vm *Vm, arg int32) error {
 func do_INPLACE_POWER(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Pow(a, b); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.IPow(a, b, py.None))
 }
 
@@ -342,6 +361,9 @@ func do_INPLACE_POWER(vm *Vm, arg int32) error {
 func do_INPLACE_MULTIPLY(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Mul(a, b); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.IMul(a, b))
 }
 
@@ -371,6 +393,9 @@ func do_INPLACE_MODULO(vm *Vm, arg int32) error {
 func do_INPLACE_ADD(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.InplaceAdd(a, b); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.IAdd(a, b))
 }
 
@@ -385,6 +410,9 @@ func do_INPLACE_SUBTRACT(vm *Vm, arg int32) error {
 func do_INPLACE_LSHIFT(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Lshift(a, b); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.ILshift(a, b))
 }
 
@@ -423,7 +451,15 @@ func do_STORE_SUBSCR(vm *Vm, arg int32) error {
 	u := vm.THIRD()
 	vm.DROPN(3)
 	// v[w] = u
+	dict, isDict := v.(py.Mapping)
+	size := 0
+	if isDict {
+		size = dict.Len()
+	}
 	_, err := py.SetItem(v, w, u)
+	if err == nil && isDict && dict.Len() > size {
+		err = vm.limits.Entry()
+	}
 	if err != nil {
 		return err
 	}
@@ -563,10 +599,12 @@ func do_UNPACK_EX(vm *Vm, counts int32) error {
 
 // Calls set.add(TOS1[-i], TOS). Used to implement set comprehensions.
 func do_SET_ADD(vm *Vm, i int32) error {
+	if err := vm.limits.Entry(); err != nil {
+		return err
+	}
 	w := vm.POP()
 	v := vm.PEEK(int(i))
-	v.(*py.Set).Add(w)
-	return nil
+	return v.(*py.Set).Add(w)
 }
 
 // Calls list.append(TOS[-i], TOS). Used to implement list
@@ -574,6 +612,9 @@ func do_SET_ADD(vm *Vm, i int32) error {
 // object remains on the stack so that it is available for further
 // iterations of the loop.
 func do_LIST_APPEND(vm *Vm, i int32) error {
+	if err := vm.limits.Entry(); err != nil {
+		return err
+	}
 	w := vm.POP()
 	v := vm.PEEK(int(i))
 	v.(*py.List).Append(w)
@@ -582,15 +623,14 @@ func do_LIST_APPEND(vm *Vm, i int32) error {
 
 // Calls dict.setitem(TOS1[-i], TOS, TOS1). Used to implement dict comprehensions.
 func do_MAP_ADD(vm *Vm, i int32) error {
+	if err := vm.limits.Entry(); err != nil {
+		return err
+	}
 	key := vm.TOP()
 	value := vm.SECOND()
 	vm.DROPN(2)
 	dictObj := vm.PEEK(int(i))
-	dict, err := py.DictCheckExact(dictObj)
-	if err != nil {
-		return err
-	}
-	_, err = dict.M__setitem__(key, value)
+	_, err := py.SetItem(dictObj, key, value)
 	return err
 }
 
@@ -872,7 +912,10 @@ func do_WITH_CLEANUP(vm *Vm, arg int32) error {
 
 	wasErr := false
 	if exc != py.None {
-		wasErr = res == py.True
+		wasErr, err = py.ObjectIsTrue(res)
+		if err != nil {
+			return err
+		}
 	}
 	if wasErr {
 		/* There was an exception and a True return */
@@ -984,6 +1027,9 @@ func do_LOAD_NAME(vm *Vm, namei int32) error {
 // Creates a tuple consuming count items from the stack, and pushes
 // the resulting tuple onto the stack.
 func do_BUILD_TUPLE(vm *Vm, count int32) error {
+	if err := vm.limits.Build(int(count)); err != nil {
+		return err
+	}
 	tuple := make(py.Tuple, count)
 	copy(tuple, vm.frame.Stack[len(vm.frame.Stack)-int(count):])
 	vm.DROPN(int(count))
@@ -993,7 +1039,13 @@ func do_BUILD_TUPLE(vm *Vm, count int32) error {
 
 // Works as BUILD_TUPLE, but creates a set.
 func do_BUILD_SET(vm *Vm, count int32) error {
-	set := py.NewSetFromItems(vm.frame.Stack[len(vm.frame.Stack)-int(count):])
+	if err := vm.limits.Build(int(count) * 8); err != nil {
+		return err
+	}
+	set := py.NewSet()
+	if err := set.Update(vm.frame.Stack[len(vm.frame.Stack)-int(count):]); err != nil {
+		return err
+	}
 	vm.DROPN(int(count))
 	vm.PUSH(set)
 	return nil
@@ -1001,6 +1053,9 @@ func do_BUILD_SET(vm *Vm, count int32) error {
 
 // Works as BUILD_TUPLE, but creates a list.
 func do_BUILD_LIST(vm *Vm, count int32) error {
+	if err := vm.limits.Build(int(count)); err != nil {
+		return err
+	}
 	list := py.NewListFromItems(vm.frame.Stack[len(vm.frame.Stack)-int(count):])
 	vm.DROPN(int(count))
 	vm.PUSH(list)
@@ -1010,7 +1065,10 @@ func do_BUILD_LIST(vm *Vm, count int32) error {
 // Pushes a new dictionary object onto the stack. The dictionary is
 // pre-sized to hold count entries.
 func do_BUILD_MAP(vm *Vm, count int32) error {
-	vm.PUSH(py.NewStringDictSized(int(count)))
+	if err := vm.limits.Entry(); err != nil {
+		return err
+	}
+	vm.PUSH(py.NewDict())
 	return nil
 }
 
@@ -1194,8 +1252,11 @@ func do_JUMP_ABSOLUTE(vm *Vm, target int32) error {
 // iterator indicates it is exhausted TOS is popped, and the bytecode
 // counter is incremented by delta.
 func do_FOR_ITER(vm *Vm, delta int32) error {
-	r, finished := py.Next(vm.TOP())
-	if finished != nil {
+	r, err := py.Next(vm.TOP())
+	if err != nil {
+		if !py.IsException(py.StopIteration, err) {
+			return err
+		}
 		vm.DROP()
 		vm.frame.Lasti += delta
 	} else {
@@ -1243,15 +1304,14 @@ func do_SETUP_FINALLY(vm *Vm, delta int32) error {
 // Store a key and value pair in a dictionary. Pops the key and value
 // while leaving the dictionary on the stack.
 func do_STORE_MAP(vm *Vm, arg int32) error {
+	if err := vm.limits.Entry(); err != nil {
+		return err
+	}
 	key := vm.TOP()
 	value := vm.SECOND()
 	dictObj := vm.THIRD()
 	vm.DROPN(2)
-	dict, err := py.DictCheckExact(dictObj)
-	if err != nil {
-		return err
-	}
-	_, err = dict.M__setitem__(key, value)
+	_, err := py.SetItem(dictObj, key, value)
 	return err
 }
 
@@ -1599,6 +1659,8 @@ func callInternal(fn py.Object, args py.Tuple, kwargs py.StringDict, f *py.Frame
 		case py.InternalMethodExec:
 			f.FastToLocals()
 			return builtinExec(f.Context, args, kwargs, f.Locals, f.Globals, f.Builtins)
+		case py.InternalMethodSuper:
+			return builtinSuper(args, kwargs, f)
 		case py.InternalMethodVars:
 			if len(kwargs) > 0 {
 				return nil, py.ExceptionNewf(py.TypeError, "vars() takes no keyword arguments")
@@ -1676,9 +1738,9 @@ func (vm *Vm) Call(argc int32, starArgs py.Object, starKwargs py.Object) error {
 			kwargs = py.NewStringDict()
 		}
 		// FIXME should be some sort of dictionary iterator...
-		starKwargsDict, ok := starKwargs.(py.StringDict)
-		if !ok {
-			return py.ExceptionNewf(py.SystemError, "FIXME can't use %T as **kwargs", starKwargs)
+		starKwargsDict, err := py.DictCheck(starKwargs)
+		if err != nil {
+			return py.ExceptionNewf(py.TypeError, "argument after ** must be a dict with strings as keys, not '%s'", starKwargs.Type().Name)
 		}
 		for k, v := range starKwargsDict {
 			if _, ok := kwargs[k]; ok {
@@ -1703,10 +1765,14 @@ func (vm *Vm) Call(argc int32, starArgs py.Object, starKwargs py.Object) error {
 
 	// log.Printf("%s(args=%#v, kwargs=%#v)", EvalGetFuncName(fn), args, kwargs)
 	// Call the function pushing the return on the stack
+	if err := vm.limits.Call(fn, args, kwargs); err != nil {
+		return err
+	}
 	obj, err := callInternal(fn, args, kwargs, vm.frame)
 	if err != nil {
 		return err
 	}
+	vm.limits.Watch(obj)
 	vm.PUSH(obj)
 	return nil
 }
@@ -1746,10 +1812,33 @@ func (vm *Vm) UnwindExceptHandler(frame *py.Frame, block *py.TryBlock) {
 // Returns an Object and an error.  The error will be a py.ExceptionInfo
 //
 // This is the equivalent of PyEval_EvalFrame
+//
+// When the limits of the context stop the code, the error is not a Python exception.
 func RunFrame(frame *py.Frame) (res py.Object, err error) {
+	limits := py.ContextLimits(frame.Context)
+	if err := limits.Enter(); err != nil {
+		return nil, err
+	}
+	defer func() {
+		limits.Leave()
+		// A bug in the interpreter must not end the program that runs the script.
+		if r := recover(); r != nil {
+			frame.Yielded = false
+			if exception, ok := r.(*py.Exception); ok {
+				res, err = nil, exception
+			} else {
+				res, err = nil, py.ExceptionNewf(py.SystemError, "internal error: %v", r)
+			}
+		}
+		if stopped := limits.Err(); stopped != nil {
+			res, err = nil, stopped
+		}
+	}()
+
 	var vm = Vm{
 		frame:   frame,
 		context: frame.Context,
+		limits:  limits,
 	}
 
 	// FIXME need to do this to save the old exeption when we
@@ -1778,6 +1867,9 @@ func RunFrame(frame *py.Frame) (res py.Object, err error) {
 	var arg int32
 	opcodes := frame.Code.Code
 	for vm.why == whyNot {
+		if err := limits.Check(); err != nil {
+			return nil, err
+		}
 		if debugging {
 			debugf("* %4d:", frame.Lasti)
 		}

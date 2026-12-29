@@ -47,15 +47,21 @@ func SequenceList(v Object) (*List, error) {
 func SequenceSet(v Object) (*Set, error) {
 	switch x := v.(type) {
 	case Tuple:
-		return NewSetFromItems(x), nil
+		s := NewSet()
+		return s, s.Update(x)
 	case *List:
-		return NewSetFromItems(x.Items), nil
+		s := NewSet()
+		return s, s.Update(x.Items)
 	default:
 		s := NewSet()
+		var failure error
 		err := Iterate(v, func(item Object) bool {
-			s.Add(item)
-			return false
+			failure = s.Add(item)
+			return failure != nil
 		})
+		if failure != nil {
+			return nil, failure
+		}
 		if err != nil {
 			return nil, err
 		}

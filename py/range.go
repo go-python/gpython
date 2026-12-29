@@ -13,12 +13,15 @@ type Range struct {
 	Stop   Int
 	Step   Int
 	Length Int
+
+	limits *Limits
 }
 
 // A python Range iterator
 type RangeIterator struct {
 	Range
 	Index Int
+	count int // items since the start, when there are limits
 }
 
 var RangeType = NewTypeX("range", `range(stop) -> range object
@@ -130,6 +133,11 @@ func (it *RangeIterator) M__next__() (Object, error) {
 
 	if it.Step < 0 && r <= it.Stop {
 		return nil, StopIteration
+	}
+	if it.limits != nil {
+		if err := it.limits.nextItem(&it.count); err != nil {
+			return nil, err
+		}
 	}
 	it.Index += it.Step
 	return r, nil
@@ -289,4 +297,15 @@ func (a *Range) M__ne__(other Object) (Object, error) {
 	}
 
 	return False, nil
+}
+
+// Reversed returns a range with the same numbers in the reverse order.
+func (r *Range) Reversed() *Range {
+	return &Range{
+		Start:  computeItem(r, r.Length-1),
+		Stop:   r.Start - r.Step,
+		Step:   -r.Step,
+		Length: r.Length,
+		limits: r.limits,
+	}
 }

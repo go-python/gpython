@@ -1,4 +1,4 @@
-module github.com/go-python/gpython
+module github.com/donseba/gpython
 
 go 1.18
 

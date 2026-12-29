@@ -6,7 +6,7 @@
 package vm
 
 import (
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/py"
 )
 
 //go:generate stringer -type=vmStatus,OpCode -output stringer.go
@@ -43,4 +43,6 @@ type Vm struct {
 	exc py.ExceptionInfo
 	// VM access to state / modules
 	context py.Context
+	// Limits of the context, or nil
+	limits *py.Limits
 }

@@ -7,7 +7,7 @@ package main
 import (
 	"testing"
 
-	"github.com/go-python/gpython/pytest"
+	"github.com/donseba/gpython/pytest"
 )
 
 func TestEmbeddedExample(t *testing.T) {

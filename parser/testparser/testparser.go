@@ -11,8 +11,8 @@ import (
 	"log"
 	"os"
 
-	"github.com/go-python/gpython/compile"
-	"github.com/go-python/gpython/parser"
+	"github.com/donseba/gpython/compile"
+	"github.com/donseba/gpython/parser"
 )
 
 var (

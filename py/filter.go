@@ -6,8 +6,11 @@ package py
 
 // A python Filter object
 type Filter struct {
-	it  Object
-	fun Object
+	limits *Limits // or nil
+	count  int
+	it     Object
+	fun    Object
+	depth  int
 }
 
 var FilterType = NewTypeX("filter", `filter(function or None, iterable) --> filter object
@@ -33,7 +36,11 @@ func FilterTypeNew(metatype *Type, args Tuple, kwargs StringDict) (res Object, e
 	if err != nil {
 		return nil, err
 	}
-	return &Filter{it: it, fun: fun}, nil
+	depth, err := iterDepth(it)
+	if err != nil {
+		return nil, err
+	}
+	return &Filter{it: it, fun: fun, depth: depth}, nil
 }
 
 func (f *Filter) M__iter__() (Object, error) {
@@ -41,6 +48,9 @@ func (f *Filter) M__iter__() (Object, error) {
 }
 
 func (f *Filter) M__next__() (Object, error) {
+	if err := f.limits.nextItem(&f.count); err != nil {
+		return nil, err
+	}
 	var ok bool
 	for {
 		item, err := Next(f.it)
@@ -51,6 +61,9 @@ func (f *Filter) M__next__() (Object, error) {
 		if _, _ok := f.fun.(Bool); _ok || f.fun == None {
 			ok, err = ObjectIsTrue(item)
 		} else {
+			if err := f.limits.Call(f.fun, Tuple{item}, nil); err != nil {
+				return nil, err
+			}
 			var good Object
 			good, err = Call(f.fun, Tuple{item}, nil)
 			if err != nil {

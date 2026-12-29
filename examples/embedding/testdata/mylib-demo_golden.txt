@@ -3,7 +3,7 @@ Welcome to a gpython embedded example,
     where your wildest Go-based python dreams come true!
 
 ==========================================================
-        Python 3.4 (github.com/go-python/gpython)
+        Python 3.4 (github.com/donseba/gpython)
 ==========================================================
 
 Spring Break itinerary:

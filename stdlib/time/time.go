@@ -9,7 +9,7 @@ package time
 import (
 	"time"
 
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/py"
 )
 
 const time_doc = `time() -> floating point number
@@ -150,7 +150,9 @@ func time_sleep(self py.Object, args py.Tuple) (py.Object, error) {
 	if secs < 0 {
 		return nil, py.ExceptionNewf(py.ValueError, "sleep length must be non-negative")
 	}
-	time.Sleep(time.Duration(secs * py.Float(time.Second)))
+	if err := py.ContextLimits(self.(*py.Module).Context).Sleep(time.Duration(secs * py.Float(time.Second))); err != nil {
+		return nil, err
+	}
 	return py.None, nil
 }
 

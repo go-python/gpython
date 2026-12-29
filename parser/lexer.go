@@ -18,8 +18,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/ast"
+	"github.com/donseba/gpython/py"
 )
 
 // The parser expects the lexer to return 0 on EOF.  Give it a name
@@ -778,8 +778,10 @@ func (x *yyLex) readString() (token int, value py.Object) {
 		}
 	}
 
-	rawString := false  // whether we are parsing a r"" string
-	byteString := false // whether we are parsing a b"" string
+	rawString := false    // whether we are parsing a r"" string
+	byteString := false   // whether we are parsing a b"" string
+	formatString := false // whether we are parsing a f"" string
+	stringPos := x.pos
 	// u"" strings are just normal strings so we ignore that qualifier
 
 	// Start of string
@@ -796,6 +798,20 @@ func (x *yyLex) readString() (token int, value py.Object) {
 		byteString = true
 		x.cut(1)
 		goto found
+	}
+	if (r0 == 'f' || r0 == 'F') && (r1 == '\'' || r1 == '"') {
+		formatString = true
+		x.cut(1)
+		goto found
+	}
+	if len(x.line) >= 3 && (r2 == '\'' || r2 == '"') {
+		switch strings.ToLower(x.line[:2]) {
+		case "fr", "rf":
+			formatString = true
+			rawString = true
+			x.cut(2)
+			goto found
+		}
 	}
 	if (r0 == 'u' || r0 == 'U') && (r1 == '\'' || r1 == '"') {
 		x.cut(1)
@@ -880,6 +896,15 @@ found:
 		x.refill()
 	}
 foundEndOfString:
+	if formatString {
+		p := &fStringParser{text: buf.String(), raw: rawString, filename: x.filename, pos: stringPos}
+		parts, err := p.parse(false)
+		if err != nil {
+			x.SyntaxErrorf("%v", err)
+			return eofError, nil
+		}
+		return STRING, &fString{parts: parts}
+	}
 	if !rawString {
 		var err error
 		buf, err = DecodeEscape(buf, byteString)
@@ -950,6 +975,8 @@ func Parse(in io.Reader, filename string, mode py.CompileMode) (mod ast.Mod, err
 	err = lex.ErrorReturn()
 	if err != nil {
 		err = py.MakeSyntaxError(err, filename, lex.pos.Lineno, lex.pos.ColOffset, lex.lastLine)
+	} else {
+		ast.CheckDepth(lex.mod)
 	}
 	return lex.mod, err
 }

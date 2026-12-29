@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/ast"
+	"github.com/donseba/gpython/py"
 )
 
 func TestCountIndent(t *testing.T) {

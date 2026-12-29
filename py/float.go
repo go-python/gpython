@@ -7,7 +7,6 @@
 package py
 
 import (
-	"fmt"
 	"math"
 	"math/big"
 	"strconv"
@@ -48,10 +47,7 @@ func FloatNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 }
 
 func (a Float) M__str__() (Object, error) {
-	if i := int64(a); Float(i) == a {
-		return String(fmt.Sprintf("%d.0", i)), nil
-	}
-	return String(fmt.Sprintf("%g", a)), nil
+	return String(floatRepr(float64(a))), nil
 }
 
 func (a Float) M__repr__() (Object, error) {
@@ -337,17 +333,38 @@ func (a Float) M__complex__() (Object, error) {
 	return cantConvert(a, "complex")
 }
 
+// M__round__ rounds half to even. Without digits the result is an int.
 func (a Float) M__round__(digitsObj Object) (Object, error) {
-	digits := 0
-	if digitsObj != None {
-		var err error
-		digits, err = MakeGoInt(digitsObj)
-		if err != nil {
-			return nil, err
+	f := float64(a)
+	if digitsObj == None {
+		if math.IsNaN(f) {
+			return nil, ExceptionNewf(ValueError, "cannot convert float NaN to integer")
 		}
+		if math.IsInf(f, 0) {
+			return nil, ExceptionNewf(OverflowError, "cannot convert float infinity to integer")
+		}
+		i, _ := new(big.Float).SetFloat64(math.RoundToEven(f)).Int(nil)
+		return (*BigInt)(i).MaybeInt(), nil
 	}
-	scale := Float(math.Pow(10, float64(digits)))
-	return scale * Float(math.Floor(float64(a)/float64(scale))), nil
+	digits, err := IndexInt(digitsObj)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case math.IsNaN(f) || math.IsInf(f, 0) || digits > 323:
+		return a, nil
+	case digits < -308:
+		return Float(math.Copysign(0, f)), nil
+	case digits < 0:
+		scale := math.Pow(10, float64(-digits))
+		return Float(math.RoundToEven(f/scale) * scale), nil
+	}
+	// The decimal text is rounded from the exact value of the float.
+	rounded, err := strconv.ParseFloat(strconv.FormatFloat(f, 'f', digits, 64), 64)
+	if err != nil {
+		return nil, ExceptionNewf(OverflowError, "rounded value too large to represent")
+	}
+	return Float(rounded), nil
 }
 
 // Rich comparison

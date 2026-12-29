@@ -297,7 +297,7 @@ func (t *Type) NewTypeFlags(Name string, Doc string, New NewFunc, Init InitFunc,
 	}
 	// FIXME inherit more stuff
 	tt := &Type{
-		ObjectType: t,
+		ObjectType: TypeType,
 		Name:       Name,
 		Doc:        Doc,
 		New:        New,
@@ -373,6 +373,12 @@ func (a *Type) IsSubtype(b *Type) bool {
 
 // Call type()
 func (t *Type) M__call__(args Tuple, kwargs StringDict) (Object, error) {
+	if t.IsInstance() {
+		if res, ok, err := t.CallMethod("__call__", append(Tuple{t}, args...), kwargs); ok {
+			return res, err
+		}
+		return nil, ExceptionNewf(TypeError, "'%s' object is not callable", t.ObjectType.Name)
+	}
 	if t.New == nil {
 		return nil, ExceptionNewf(TypeError, "cannot create '%s' instances", t.Name)
 	}
@@ -488,11 +494,11 @@ func (t *Type) GetAttrOrNil(name string) Object {
 	if res, ok := t.Dict[name]; ok {
 		return res
 	}
-	// Then look in type Dict
-	if res, ok := t.Type().Dict[name]; ok {
+	// Then look in the type and its base classes
+	if res := t.Type().NativeGetAttrOrNil(name); res != nil {
 		return res
 	}
-	// Now look through base classes etc
+	// Now look through the base classes of t, when it is a class
 	return t.Lookup(name)
 }
 
@@ -504,9 +510,15 @@ func (t *Type) GetAttrOrNil(name string) Object {
 //
 // May raise exceptions if calling the method failed
 func (t *Type) CallMethod(name string, args Tuple, kwargs StringDict) (Object, bool, error) {
-	fn := t.GetAttrOrNil(name) // FIXME this should use py.GetAttrOrNil?
+	// Special methods are looked up in the type, not in the object. So str(Class)
+	// does not call the __str__ for its instances.
+	fn := t.Type().NativeGetAttrOrNil(name)
 	if fn == nil {
 		return nil, false, nil
+	}
+	if m, ok := fn.(*Method); ok && m.self == nil && len(args) > 0 {
+		res, err := m.CallWithKeywords(args[0], args[1:], kwargs)
+		return res, true, err
 	}
 	res, err := Call(fn, args, kwargs)
 	return res, true, err
@@ -1200,6 +1212,17 @@ func best_base(bases Tuple) (*Type, error) {
 	return base, nil
 }
 
+// isBuiltin reports whether t is a type that is not made by a script. These are shared
+// by every Context. An instance of a class is also a *Type, but not a type.
+func (t *Type) isBuiltin() bool {
+	return t.Flags&TPFLAGS_HEAPTYPE == 0 && !t.IsInstance()
+}
+
+// IsInstance reports whether t is an instance of a class, and not a class itself.
+func (t *Type) IsInstance() bool {
+	return t.Mro == nil && t.Name == "" && t.Flags == 0
+}
+
 // Generic object allocator
 func (t *Type) Alloc() *Type {
 	// Set the type of the new object to this type
@@ -1244,7 +1267,10 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	}
 	name := nameObj.(String)
 	bases := basesObj.(Tuple)
-	orig_dict := orig_dictObj.(StringDict)
+	orig_dict, err := DictCheck(orig_dictObj)
+	if err != nil {
+		return nil, err
+	}
 
 	// Determine the proper metatype to deal with this:
 	winner, err = metatype.CalculateMetaclass(bases)
@@ -1411,7 +1437,10 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	// Allocate the type object
 	_ = nslots // FIXME
 	new_type = metatype.Alloc()
-	new_type.New = ObjectNew   // FIXME metatype.New // FIXME?
+	new_type.New = ObjectNew // FIXME metatype.New // FIXME?
+	if base.IsSubtype(BaseException) {
+		new_type.New = ExceptionNew
+	}
 	new_type.Init = ObjectInit // FIXME metatype.New // FIXME?
 
 	// Keep name and slots alive in the extended type object
@@ -1640,8 +1669,9 @@ func ObjectInit(self Object, args Tuple, kwargs StringDict) error {
 	// Call the __init__ method if it exists
 	// FIXME this isn't the way cpython does it - it adjusts the function pointers
 	// Only do this for non built in types
-	if _, ok := self.(*Type); ok {
-		init := t.GetAttrOrNil("__init__")
+	switch self.(type) {
+	case *Type, *Exception:
+		init := t.Lookup("__init__")
 		// fmt.Printf("init = %v\n", init)
 		if init != nil {
 			newArgs := make(Tuple, len(args)+1)
@@ -1722,20 +1752,27 @@ func ObjectNew(t *Type, args Tuple, kwargs StringDict) (Object, error) {
 	return t.Alloc(), nil
 }
 
-// FIXME this should be the default?
+// M__eq__ calls the __eq__ of the class. Without one, a value is only equal to itself.
 func (ty *Type) M__eq__(other Object) (Object, error) {
+	if res, ok, err := ty.CallMethod("__eq__", Tuple{ty, other}, nil); ok {
+		return res, err
+	}
 	if otherTy, ok := other.(*Type); ok && ty == otherTy {
 		return True, nil
 	}
-	return False, nil
+	return NotImplemented, nil
 }
 
-// FIXME this should be the default?
 func (ty *Type) M__ne__(other Object) (Object, error) {
-	if otherTy, ok := other.(*Type); ok && ty == otherTy {
-		return False, nil
+	if res, ok, err := ty.CallMethod("__ne__", Tuple{ty, other}, nil); ok {
+		return res, err
 	}
-	return True, nil
+	res, err := ty.M__eq__(other)
+	if err != nil || res == NotImplemented {
+		return res, err
+	}
+	equal, err := ObjectIsTrue(res)
+	return NewBool(!equal), err
 }
 
 func (ty *Type) M__str__() (Object, error) {

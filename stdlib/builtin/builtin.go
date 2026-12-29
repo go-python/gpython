@@ -14,8 +14,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/go-python/gpython/compile"
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/compile"
+	"github.com/donseba/gpython/py"
 )
 
 const builtin_doc = `Built-in functions, exceptions, and other objects.
@@ -32,7 +32,7 @@ func init() {
 		py.MustNewMethod("any", builtin_any, 0, any_doc),
 		py.MustNewMethod("ascii", builtin_ascii, 0, ascii_doc),
 		py.MustNewMethod("bin", builtin_bin, 0, bin_doc),
-		// py.MustNewMethod("callable", builtin_callable, 0, callable_doc),
+		py.MustNewMethod("callable", builtin_callable, 0, "callable(object) -> whether the object can be called"),
 		py.MustNewMethod("chr", builtin_chr, 0, chr_doc),
 		py.MustNewMethod("compile", builtin_compile, 0, compile_doc),
 		py.MustNewMethod("delattr", builtin_delattr, 0, delattr_doc),
@@ -41,7 +41,7 @@ func init() {
 		py.MustNewMethod("eval", py.InternalMethodEval, 0, eval_doc),
 		py.MustNewMethod("exec", py.InternalMethodExec, 0, exec_doc),
 		py.MustNewMethod("exit", builtin_exit, 0, exit_doc),
-		// py.MustNewMethod("format", builtin_format, 0, format_doc),
+		py.MustNewMethod("format", builtin_format, 0, "format(value, format_spec='') -> the value as text"),
 		py.MustNewMethod("getattr", builtin_getattr, 0, getattr_doc),
 		py.MustNewMethod("globals", py.InternalMethodGlobals, 0, globals_doc),
 		py.MustNewMethod("hasattr", builtin_hasattr, 0, hasattr_doc),
@@ -50,7 +50,7 @@ func init() {
 		// py.MustNewMethod("id", builtin_id, 0, id_doc),
 		py.MustNewMethod("input", builtin_input, 0, input_doc),
 		py.MustNewMethod("isinstance", builtin_isinstance, 0, isinstance_doc),
-		// py.MustNewMethod("issubclass", builtin_issubclass, 0, issubclass_doc),
+		py.MustNewMethod("issubclass", builtin_issubclass, 0, "issubclass(class, class_or_tuple) -> bool"),
 		py.MustNewMethod("iter", builtin_iter, 0, iter_doc),
 		py.MustNewMethod("len", builtin_len, 0, len_doc),
 		py.MustNewMethod("locals", py.InternalMethodLocals, 0, locals_doc),
@@ -64,10 +64,12 @@ func init() {
 		py.MustNewMethod("print", builtin_print, 0, print_doc),
 		py.MustNewMethod("quit", builtin_quit, 0, quit_doc),
 		py.MustNewMethod("repr", builtin_repr, 0, repr_doc),
+		py.MustNewMethod("reversed", builtin_reversed, 0, "reversed(sequence) -> iterator over the values in reverse order"),
 		py.MustNewMethod("round", builtin_round, 0, round_doc),
 		py.MustNewMethod("setattr", builtin_setattr, 0, setattr_doc),
 		py.MustNewMethod("sorted", builtin_sorted, 0, sorted_doc),
 		py.MustNewMethod("sum", builtin_sum, 0, sum_doc),
+		py.MustNewMethod("super", py.InternalMethodSuper, 0, "super() -> the methods of the base classes"),
 		py.MustNewMethod("vars", py.InternalMethodVars, 0, vars_doc),
 	}
 	globals := py.StringDict{
@@ -78,29 +80,27 @@ func init() {
 		"bool":     py.BoolType,
 		// "memoryview":     py.MemoryViewType,
 		// "bytearray":      py.ByteArrayType,
-		"bytes":       py.BytesType,
-		"classmethod": py.ClassMethodType,
-		"complex":     py.ComplexType,
-		"dict":        py.StringDictType, // FIXME
-		"enumerate":   py.EnumerateType,
-		"filter":      py.FilterType,
-		"float":       py.FloatType,
-		"frozenset":   py.FrozenSetType,
-		// "property":       py.PropertyType,
-		"int":    py.IntType, // FIXME LongType?
-		"list":   py.ListType,
-		"map":    py.MapType,
-		"object": py.ObjectType,
-		"range":  py.RangeType,
-		// "reversed":       py.ReversedType,
+		"bytes":        py.BytesType,
+		"classmethod":  py.ClassMethodType,
+		"complex":      py.ComplexType,
+		"dict":         py.StringDictType, // FIXME
+		"enumerate":    py.EnumerateType,
+		"filter":       py.FilterType,
+		"float":        py.FloatType,
+		"frozenset":    py.FrozenSetType,
+		"property":     py.PropertyType,
+		"int":          py.IntType, // FIXME LongType?
+		"list":         py.ListType,
+		"map":          py.MapType,
+		"object":       py.ObjectType,
+		"range":        py.RangeType,
 		"set":          py.SetType,
 		"slice":        py.SliceType,
 		"staticmethod": py.StaticMethodType,
 		"str":          py.StringType,
-		// "super":          py.SuperType,
-		"tuple": py.TupleType,
-		"type":  py.TypeType,
-		"zip":   py.ZipType,
+		"tuple":        py.TupleType,
+		"type":         py.TypeType,
+		"zip":          py.ZipType,
 
 		// Exceptions
 		"ArithmeticError":           py.ArithmeticError,
@@ -148,6 +148,7 @@ func init() {
 		"ReferenceError":            py.ReferenceError,
 		"ResourceWarning":           py.ResourceWarning,
 		"RuntimeError":              py.RuntimeError,
+		"RecursionError":            py.RecursionError,
 		"RuntimeWarning":            py.RuntimeWarning,
 		"StopIteration":             py.StopIteration,
 		"SyntaxError":               py.SyntaxError,
@@ -387,7 +388,7 @@ same type as the number. ndigits may be negative.`
 
 func builtin_round(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
 	var number, ndigits py.Object
-	ndigits = py.Int(0)
+	ndigits = py.None
 	// var kwlist = []string{"number", "ndigits"}
 	// FIXME py.ParseTupleAndKeywords(args, kwargs, "O|O:round", kwlist, &number, &ndigits)
 	err := py.UnpackTuple(args, nil, "round", 1, 2, &number, &ndigits)
@@ -400,6 +401,12 @@ func builtin_round(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Obje
 		return nil, py.ExceptionNewf(py.TypeError, "type %s doesn't define __round__ method", number.Type().Name)
 	}
 
+	switch number.(type) {
+	case py.Bool, py.Int, *py.BigInt:
+		if ndigits == py.None {
+			ndigits = py.Int(0)
+		}
+	}
 	return numberRounder.M__round__(ndigits)
 }
 
@@ -965,21 +972,30 @@ or ... etc.
 `
 
 func isinstance(obj py.Object, classOrTuple py.Object) (py.Bool, error) {
-	switch class_tuple := classOrTuple.(type) {
-	case py.Tuple:
-		for idx := range class_tuple {
-			res, _ := isinstance(obj, class_tuple[idx])
-			if res {
-				return res, nil
+	if classes, ok := classOrTuple.(py.Tuple); ok {
+		for _, class := range classes {
+			if res, err := isinstance(obj, class); err != nil || res {
+				return res, err
 			}
 		}
 		return false, nil
-	default:
-		if classOrTuple.Type().ObjectType != py.TypeType {
-			return false, py.ExceptionNewf(py.TypeError, "isinstance() arg 2 must be a type or tuple of types")
-		}
-		return obj.Type() == classOrTuple, nil
 	}
+	class, ok := classOrTuple.(*py.Type)
+	if !ok || class.IsInstance() {
+		return false, py.ExceptionNewf(py.TypeError, "isinstance() arg 2 must be a type or tuple of types")
+	}
+	return py.Bool(issubclass(obj.Type(), class)), nil
+}
+
+func issubclass(class, base *py.Type) bool {
+	switch {
+	case class.IsSubtype(base) || base == py.ObjectType:
+		return true
+	case base == py.IntType:
+		// In Go these are other types
+		return class == py.BoolType || class == py.BigIntType
+	}
+	return false
 }
 
 func builtin_isinstance(self py.Object, args py.Tuple) (py.Object, error) {
@@ -1017,9 +1033,12 @@ func builtin_iter(self py.Object, args py.Tuple) (py.Object, error) {
 	if nArgs == 1 {
 		return py.Iter(v)
 	}
-	_, ok := v.(*py.Function)
 	sentinel := args[1]
-	if !ok {
+	callable, err := builtin_callable(self, v)
+	if err != nil {
+		return nil, err
+	}
+	if callable != py.True {
 		return nil, py.ExceptionNewf(py.TypeError,
 			"iter(v, w): v must be callable")
 	}
@@ -1046,7 +1065,7 @@ the provided iterable is empty.
 With two or more arguments, return the largest argument.`
 
 func builtin_max(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
-	return min_max(args, kwargs, "max")
+	return min_max(self, args, kwargs, "max")
 }
 
 const min_doc = `
@@ -1059,66 +1078,40 @@ the provided iterable is empty.
 With two or more arguments, return the smallest argument.`
 
 func builtin_min(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
-	return min_max(args, kwargs, "min")
+	return min_max(self, args, kwargs, "min")
 }
 
-func min_max(args py.Tuple, kwargs py.StringDict, name string) (py.Object, error) {
-	kwlist := []string{"key", "default"}
-	positional := len(args)
-	var format string
-	var values py.Object
-	var cmp func(a py.Object, b py.Object) (py.Object, error)
-	if name == "min" {
-		format = "|$OO:min"
-		cmp = py.Le
-	} else if name == "max" {
-		format = "|$OO:max"
-		cmp = py.Ge
-	}
-	var defaultValue py.Object
-	var keyFunc py.Object
-	var maxVal, maxItem py.Object
-	var kf *py.Function
-
-	if positional > 1 {
-		values = args
-	} else {
-		err := py.UnpackTuple(args, nil, name, 1, 1, &values)
-		if err != nil {
-			return nil, err
-		}
-	}
-	err := py.ParseTupleAndKeywords(nil, kwargs, format, kwlist, &keyFunc, &defaultValue)
+func min_max(self py.Object, args py.Tuple, kwargs py.StringDict, name string) (py.Object, error) {
+	var keyFunc, defaultValue py.Object
+	err := py.ParseTupleAndKeywords(nil, kwargs, "|$OO:"+name, []string{"key", "default"}, &keyFunc, &defaultValue)
 	if err != nil {
 		return nil, err
 	}
-	if keyFunc == py.None {
-		keyFunc = nil
+	if len(args) == 0 {
+		return nil, py.ExceptionNewf(py.TypeError, "%s expected at least 1 argument, got 0", name)
 	}
-	if keyFunc != nil {
-		var ok bool
-		kf, ok = keyFunc.(*py.Function)
-		if !ok {
-			return nil, py.ExceptionNewf(py.TypeError, "'%s' object is not callable", keyFunc.Type())
-		}
+	var values py.Object = args
+	if len(args) == 1 {
+		values = args[0]
+	} else if defaultValue != nil {
+		return nil, py.ExceptionNewf(py.TypeError, "Cannot specify a default for %s() with multiple positional arguments", name)
 	}
-	if defaultValue != nil {
-		maxItem = defaultValue
-		if keyFunc != nil {
-			maxVal, err = py.Call(kf, py.Tuple{defaultValue}, nil)
-			if err != nil {
-				return nil, err
-			}
-		} else {
-			maxVal = defaultValue
-		}
+	better := py.Lt
+	if name == "max" {
+		better = py.Gt
 	}
+
 	iter, err := py.Iter(values)
 	if err != nil {
 		return nil, err
 	}
-
+	var best, bestKey py.Object
+	limits := py.ContextLimits(self.(*py.Module).Context)
+	count := 0
 	for {
+		if err := limits.NextItem(&count); err != nil {
+			return nil, err
+		}
 		item, err := py.Next(iter)
 		if err != nil {
 			if py.IsException(py.StopIteration, err) {
@@ -1126,43 +1119,102 @@ func min_max(args py.Tuple, kwargs py.StringDict, name string) (py.Object, error
 			}
 			return nil, err
 		}
-		if maxVal == nil {
-			if keyFunc != nil {
-				maxVal, err = py.Call(kf, py.Tuple{item}, nil)
-				if err != nil {
-					return nil, err
-				}
-			} else {
-				maxVal = item
+		key := item
+		if keyFunc != nil && keyFunc != py.None {
+			if key, err = py.Call(keyFunc, py.Tuple{item}, nil); err != nil {
+				return nil, err
 			}
-			maxItem = item
-		} else {
-			var compareVal py.Object
-			if keyFunc != nil {
-				compareVal, err = py.Call(kf, py.Tuple{item}, nil)
-				if err != nil {
-					return nil, err
-				}
-			} else {
-				compareVal = item
-			}
-			changed, err := cmp(compareVal, maxVal)
+		}
+		if best != nil {
+			res, err := better(key, bestKey)
 			if err != nil {
 				return nil, err
 			}
-			if changed == py.True {
-				maxVal = compareVal
-				maxItem = item
+			if is, err := py.ObjectIsTrue(res); err != nil {
+				return nil, err
+			} else if !is {
+				continue
 			}
 		}
-
+		best, bestKey = item, key
 	}
-
-	if maxItem == nil {
-		return nil, py.ExceptionNewf(py.ValueError, "%s() arg is an empty sequence", name)
+	if best == nil {
+		if defaultValue == nil {
+			return nil, py.ExceptionNewf(py.ValueError, "%s() arg is an empty sequence", name)
+		}
+		return defaultValue, nil
 	}
+	return best, nil
+}
 
-	return maxItem, nil
+func builtin_callable(self py.Object, value py.Object) (py.Object, error) {
+	if t, ok := value.(*py.Type); ok && t.IsInstance() {
+		// An instance of a class
+		return py.NewBool(t.ObjectType.Lookup("__call__") != nil), nil
+	}
+	_, ok := value.(py.I__call__)
+	return py.NewBool(ok), nil
+}
+
+func builtin_format(self py.Object, args py.Tuple) (py.Object, error) {
+	var value py.Object
+	var spec py.Object = py.String("")
+	if err := py.UnpackTuple(args, nil, "format", 1, 2, &value, &spec); err != nil {
+		return nil, err
+	}
+	text, ok := spec.(py.String)
+	if !ok {
+		return nil, py.ExceptionNewf(py.TypeError, "format() argument 2 must be str, not %s", spec.Type().Name)
+	}
+	return py.Format(value, string(text))
+}
+
+func builtin_issubclass(self py.Object, args py.Tuple) (py.Object, error) {
+	var class, info py.Object
+	if err := py.UnpackTuple(args, nil, "issubclass", 2, 2, &class, &info); err != nil {
+		return nil, err
+	}
+	t, ok := class.(*py.Type)
+	if !ok || t.IsInstance() {
+		return nil, py.ExceptionNewf(py.TypeError, "issubclass() arg 1 must be a class")
+	}
+	classes, ok := info.(py.Tuple)
+	if !ok {
+		classes = py.Tuple{info}
+	}
+	for _, other := range classes {
+		base, ok := other.(*py.Type)
+		if !ok || base.IsInstance() {
+			return nil, py.ExceptionNewf(py.TypeError, "issubclass() arg 2 must be a class or tuple of classes")
+		}
+		if issubclass(t, base) {
+			return py.True, nil
+		}
+	}
+	return py.False, nil
+}
+
+func builtin_reversed(self py.Object, value py.Object) (py.Object, error) {
+	var items py.Tuple
+	switch x := value.(type) {
+	case *py.Set, *py.FrozenSet:
+		return nil, py.ExceptionNewf(py.TypeError, "'%s' object is not reversible", value.Type().Name)
+	case *py.Range:
+		// A range can be very long, so do not make all numbers.
+		return py.Iter(x.Reversed())
+	case py.Tuple:
+		items = x.Copy()
+	default:
+		if _, err := py.Len(value); err != nil {
+			return nil, py.ExceptionNewf(py.TypeError, "'%s' object is not reversible", value.Type().Name)
+		}
+		var err error
+		if items, err = py.SequenceTuple(value); err != nil {
+			return nil, err
+		}
+	}
+	items.Reverse()
+	return py.NewIterator(items), nil
 }
 
 const chr_doc = `chr(i) -> Unicode character

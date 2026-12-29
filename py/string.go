@@ -510,22 +510,7 @@ Changed in version 3.1: %f conversions for numbers whose absolute
 value is over 1e50 are no longer replaced by %g conversions.
 */
 func (a String) M__mod__(other Object) (Object, error) {
-	var values Tuple
-	switch b := other.(type) {
-	case Tuple:
-		values = b
-	default:
-		values = Tuple{other}
-	}
-	// FIXME not a full implementation ;-)
-	params := make([]interface{}, len(values))
-	for i := range values {
-		params[i] = values[i]
-	}
-	s := string(a)
-	s = strings.Replace(s, "%s", "%v", -1)
-	s = strings.Replace(s, "%r", "%#v", -1)
-	return String(fmt.Sprintf(s, params...)), nil
+	return formatPercent(string(a), other)
 }
 
 func (a String) M__rmod__(other Object) (Object, error) {
@@ -619,6 +604,26 @@ func (s String) M__contains__(item Object) (Object, error) {
 	return NewBool(strings.Contains(string(s), string(needle))), nil
 }
 
+// stringSearchBounds adjusts negative indices without clamping a start
+// beyond the end, which must not match even an empty substring.
+func stringSearchBounds(start, end, length int) (int, int) {
+	if start < 0 {
+		start += length
+		if start < 0 {
+			start = 0
+		}
+	}
+	if end < 0 {
+		end += length
+		if end < 0 {
+			end = 0
+		}
+	} else if end > length {
+		end = length
+	}
+	return start, end
+}
+
 func (s String) Count(args Tuple) (Object, error) {
 	var (
 		pysub Object
@@ -636,14 +641,9 @@ func (s String) Count(args Tuple) (Object, error) {
 		end  = int(pyend.(Int))
 		size = s.len()
 	)
-	if beg > size {
-		beg = size
-	}
-	if end < 0 {
-		end = size
-	}
-	if end > size {
-		end = size
+	beg, end = stringSearchBounds(beg, end, size)
+	if beg > end {
+		return Int(0), nil
 	}
 
 	var (
@@ -670,14 +670,9 @@ func (s String) find(args Tuple) (Object, error) {
 		end  = int(pyend.(Int))
 		size = s.len()
 	)
-	if beg > size {
-		beg = size
-	}
-	if end < 0 {
-		end = size
-	}
-	if end > size {
-		end = size
+	beg, end = stringSearchBounds(beg, end, size)
+	if beg > end {
+		return Int(-1), nil
 	}
 
 	var (
@@ -695,7 +690,7 @@ func (s String) find(args Tuple) (Object, error) {
 func (s String) Split(args Tuple, kwargs StringDict) (Object, error) {
 	var (
 		pyval Object = None
-		pymax Object = Int(-2)
+		pymax Object = Int(-1)
 		pyfmt        = "|Oi:split"
 		kwlst        = []string{"sep", "maxsplit"}
 	)
@@ -710,7 +705,14 @@ func (s String) Split(args Tuple, kwargs StringDict) (Object, error) {
 	)
 	switch v := pyval.(type) {
 	case String:
-		vs = strings.SplitN(string(s), string(v), int(max)+1)
+		if v == "" {
+			return nil, ExceptionNewf(ValueError, "empty separator")
+		}
+		n := -1
+		if max >= 0 && max < Int(len(s)) {
+			n = int(max) + 1
+		}
+		vs = strings.SplitN(string(s), string(v), n)
 	case NoneType:
 		vs = fieldsN(string(s), int(max))
 	default:

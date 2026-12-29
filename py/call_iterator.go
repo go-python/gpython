@@ -8,6 +8,8 @@ package py
 
 // A python CallIterator object
 type CallIterator struct {
+	limits   *Limits // or nil
+	count    int
 	callable Object
 	sentinel Object
 }
@@ -25,13 +27,20 @@ func (cit *CallIterator) M__iter__() (Object, error) {
 
 // Get next one from the iteration
 func (cit *CallIterator) M__next__() (Object, error) {
+	if err := cit.limits.nextItem(&cit.count); err != nil {
+		return nil, err
+	}
 	value, err := Call(cit.callable, nil, nil)
 
 	if err != nil {
 		return nil, err
 	}
 
-	if value == cit.sentinel {
+	equal, err := containerEq(value, cit.sentinel)
+	if err != nil {
+		return nil, err
+	}
+	if equal {
 		return nil, StopIteration
 	}
 

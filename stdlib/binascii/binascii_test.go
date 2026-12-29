@@ -7,7 +7,7 @@ package binascii_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/pytest"
+	"github.com/donseba/gpython/pytest"
 )
 
 func TestBinascii(t *testing.T) {

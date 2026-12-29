@@ -11,6 +11,13 @@ import (
 	"strings"
 )
 
+// ImportChecker is implemented by a Context that limits which modules code can import.
+type ImportChecker interface {
+	// CheckImport returns an error when the module can not be imported.
+	CheckImport(name string) error
+}
+
+// Import loads the modules in the context.
 func Import(ctx Context, names ...string) error {
 	for _, name := range names {
 		_, err := ImportModuleLevelObject(ctx, name, nil, nil, nil, 0)
@@ -81,6 +88,12 @@ func Import(ctx Context, names ...string) error {
 // Changed in version 3.3: Negative values for level are no longer
 // supported (which also changes the default value to 0).
 func ImportModuleLevelObject(ctx Context, name string, globals, locals StringDict, fromlist Tuple, level int) (Object, error) {
+	if checker, ok := ctx.(ImportChecker); ok {
+		if err := checker.CheckImport(name); err != nil {
+			return nil, err
+		}
+	}
+
 	// Module already loaded - return that
 	if module, err := ctx.GetModule(name); err == nil {
 		return module, nil
@@ -359,19 +372,19 @@ func BuiltinImport(ctx Context, self Object, args Tuple, kwargs StringDict, curr
 	}
 	levelInt, err := levelObj.GoInt()
 	if err != nil {
-	    return nil, err
+		return nil, err
 	}
 
-	globalsDict, ok := globals.(StringDict)
-	if !ok {
+	globalsDict, err := DictCheck(globals)
+	if err != nil {
 		if levelInt > 0 {
 			return nil, ExceptionNewf(TypeError, "globals must be a dict")
 		}
 		globalsDict = StringDict{}
 	}
 
-	localsDict, ok := locals.(StringDict)
-	if !ok {
+	localsDict, err := DictCheck(locals)
+	if err != nil {
 		localsDict = StringDict{}
 	}
 

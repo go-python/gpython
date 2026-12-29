@@ -115,6 +115,10 @@ func {{.Title}}(a Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall0(a, "__{{.Name}}__"); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for {{.Operator}}: '%s'", a.Type().Name)
@@ -137,8 +141,21 @@ func {{.Title}}(a, b {{ if .Ternary }}, c{{ end }} Object) (Object {{ if .TwoRet
 		if res != NotImplemented {
 			return res {{ if .TwoReturnParameters }}, res2{{ end }}, nil
 		}
+{{ if .TwoReturnParameters }}	}
+{{ else if .Ternary }}	} else if args := (Tuple{a, b, c}); true {
+		if c == None {
+			args = args[:2]
+		}
+		if res, ok, err := TypeCall(a, "__{{.Name}}__", args, nil); ok && (err != nil || res != NotImplemented) {
+			return res, err
+		}
 	}
-
+{{ else }}	} else if res, ok, err := TypeCall1(a, "__{{.Name}}__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
+	}
+{{ end }}
 	// Now using b to r{{.Name}} if different in type to a
 	if {{ if .Ternary }} c == None && {{ end }} a.Type() != b.Type() {
 		if B, ok := b.(I__r{{.Name}}__); ok {
@@ -149,7 +166,9 @@ func {{.Title}}(a, b {{ if .Ternary }}, c{{ end }} Object) (Object {{ if .TwoRet
 			if res != NotImplemented {
 				return res{{ if .TwoReturnParameters}}, res2{{ end }}, nil
 			}
-		}
+		}{{ if not .TwoReturnParameters }} else if res, ok, err := TypeCall1(b, "__r{{.Name}}__", a); ok && (err != nil || res != NotImplemented) {
+			return res, err
+		}{{ end }}
 	}
 	return nil{{ if .TwoReturnParameters}}, nil{{ end }}, ExceptionNewf(TypeError, "unsupported operand type(s) for {{.Operator}}: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
@@ -164,6 +183,10 @@ func I{{.Title}}(a, b {{ if .Ternary }}, c{{ end }} Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(a, "__i{{.Name}}__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 	return {{.Title}}(a, b {{ if .Ternary }}, c{{ end }})
@@ -185,6 +208,10 @@ func {{.Title}}(a Object, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__{{.Name}}__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Try using b to {{.Reversed}} with reversed parameters
@@ -196,14 +223,19 @@ func {{.Title}}(a Object, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(b, "__{{.Reversed}}__", a); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 {{ if .FailReturn}}
-if a.Type() != b.Type() {
-	return {{ .FailReturn }}, nil
+	// Values without a comparison are only equal to themselves
+	return NewBool(isSame(a, b) != bool({{ .FailReturn }})), nil
 }
-{{ end }}
+{{ else }}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for {{.Operator}}: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
+{{ end }}
 {{ end }}
 `

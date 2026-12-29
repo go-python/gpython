@@ -14,11 +14,11 @@ import (
 	"runtime"
 	"runtime/pprof"
 
-	"github.com/go-python/gpython/py"
-	"github.com/go-python/gpython/repl"
-	"github.com/go-python/gpython/repl/cli"
+	"github.com/donseba/gpython/py"
+	"github.com/donseba/gpython/repl"
+	"github.com/donseba/gpython/repl/cli"
 
-	_ "github.com/go-python/gpython/stdlib"
+	_ "github.com/donseba/gpython/stdlib"
 )
 
 var (

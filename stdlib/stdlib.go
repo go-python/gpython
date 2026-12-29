@@ -8,26 +8,28 @@ package stdlib
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
 	"sync"
 
-	"github.com/go-python/gpython/py"
-	"github.com/go-python/gpython/stdlib/marshal"
-	"github.com/go-python/gpython/vm"
+	"github.com/donseba/gpython/py"
+	"github.com/donseba/gpython/stdlib/marshal"
+	"github.com/donseba/gpython/vm"
 
-	_ "github.com/go-python/gpython/stdlib/array"
-	_ "github.com/go-python/gpython/stdlib/binascii"
-	_ "github.com/go-python/gpython/stdlib/builtin"
-	_ "github.com/go-python/gpython/stdlib/glob"
-	_ "github.com/go-python/gpython/stdlib/math"
-	_ "github.com/go-python/gpython/stdlib/os"
-	_ "github.com/go-python/gpython/stdlib/string"
-	_ "github.com/go-python/gpython/stdlib/sys"
-	_ "github.com/go-python/gpython/stdlib/tempfile"
-	_ "github.com/go-python/gpython/stdlib/time"
+	_ "github.com/donseba/gpython/stdlib/array"
+	_ "github.com/donseba/gpython/stdlib/binascii"
+	_ "github.com/donseba/gpython/stdlib/builtin"
+	_ "github.com/donseba/gpython/stdlib/glob"
+	_ "github.com/donseba/gpython/stdlib/math"
+	_ "github.com/donseba/gpython/stdlib/os"
+	_ "github.com/donseba/gpython/stdlib/random"
+	_ "github.com/donseba/gpython/stdlib/string"
+	_ "github.com/donseba/gpython/stdlib/sys"
+	_ "github.com/donseba/gpython/stdlib/tempfile"
+	_ "github.com/donseba/gpython/stdlib/time"
 )
 
 func init() {
@@ -39,6 +41,7 @@ func init() {
 type context struct {
 	store     *py.ModuleStore
 	opts      py.ContextOpts
+	limits    *py.Limits
 	closeOnce sync.Once
 	closing   bool
 	closed    bool
@@ -52,6 +55,7 @@ type context struct {
 func NewContext(opts py.ContextOpts) py.Context {
 	ctx := &context{
 		opts:    opts,
+		limits:  py.NewLimits(opts),
 		done:    make(chan struct{}),
 		closing: false,
 		closed:  false,
@@ -59,13 +63,60 @@ func NewContext(opts py.ContextOpts) py.Context {
 
 	ctx.store = py.NewModuleStore()
 
-	py.Import(ctx, "builtins", "sys")
+	for _, name := range []string{"builtins", "sys"} {
+		if _, err := ctx.ModuleInit(py.GetModuleImpl(name)); err != nil {
+			panic(err)
+		}
+	}
 
 	sys_mod := ctx.Store().MustGetModule("sys")
 	sys_mod.Globals["argv"] = py.NewListFromStrings(opts.SysArgs)
 	sys_mod.Globals["path"] = py.NewListFromStrings(opts.SysPaths)
 
+	if opts.Restricted {
+		if opts.Stdout == nil {
+			opts.Stdout = io.Discard
+		}
+		if opts.Stderr == nil {
+			opts.Stderr = io.Discard
+		}
+		for _, name := range []string{"open", "input"} {
+			delete(ctx.store.Builtins.Globals, name)
+		}
+		for _, name := range []string{"stdin", "__stdin__", "executable"} {
+			delete(sys_mod.Globals, name)
+		}
+	}
+	if opts.Stdout != nil {
+		stdout := py.NewWriter(opts.Stdout)
+		sys_mod.Globals["stdout"] = stdout
+		sys_mod.Globals["__stdout__"] = stdout
+	}
+	if opts.Stderr != nil {
+		stderr := py.NewWriter(opts.Stderr)
+		sys_mod.Globals["stderr"] = stderr
+		sys_mod.Globals["__stderr__"] = stderr
+	}
+
 	return ctx
+}
+
+// Limits implements py.Limiter
+func (ctx *context) Limits() *py.Limits {
+	return ctx.limits
+}
+
+// CheckImport implements py.ImportChecker
+func (ctx *context) CheckImport(name string) error {
+	if !ctx.opts.Restricted {
+		return nil
+	}
+	for _, module := range ctx.opts.Modules {
+		if module == name && py.GetModuleImpl(name) != nil {
+			return nil
+		}
+	}
+	return py.ExceptionNewf(py.ImportError, "No module named '%s'", name)
 }
 
 // ModuleInit digests a ModuleImpl, compiling and marshalling as needed, creating a new Module instance in this Context.
@@ -76,6 +127,37 @@ func (ctx *context) ModuleInit(impl *py.ModuleImpl) (*py.Module, error) {
 		return nil, err
 	}
 
+	code, err := moduleCode(impl)
+	if err != nil {
+		return nil, err
+	}
+
+	module, err := ctx.Store().NewModule(ctx, impl)
+	if err != nil {
+		return nil, err
+	}
+
+	if code != nil {
+		_, err = ctx.RunCode(code, module.Globals, module.Globals, nil)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return module, nil
+}
+
+// moduleCodeMu guards the compiling of ModuleImpl.CodeSrc or CodeBuf into
+// ModuleImpl.Code, since a registered ModuleImpl is shared by every Context.
+var moduleCodeMu sync.Mutex
+
+// moduleCode returns impl.Code, setting it from impl.CodeSrc or impl.CodeBuf
+// the first time it is needed.
+func moduleCode(impl *py.ModuleImpl) (*py.Code, error) {
+	moduleCodeMu.Lock()
+	defer moduleCodeMu.Unlock()
+
+	var err error
 	if impl.Code == nil && len(impl.CodeSrc) > 0 {
 		impl.Code, err = py.Compile(string(impl.CodeSrc), impl.Info.FileDesc, py.ExecMode, 0, true)
 		if err != nil {
@@ -95,23 +177,14 @@ func (ctx *context) ModuleInit(impl *py.ModuleImpl) (*py.Module, error) {
 		}
 	}
 
-	module, err := ctx.Store().NewModule(ctx, impl)
-	if err != nil {
-		return nil, err
-	}
-
-	if impl.Code != nil {
-		_, err = ctx.RunCode(impl.Code, module.Globals, module.Globals, nil)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	return module, nil
+	return impl.Code, nil
 }
 
 // See interface py.Context defined in py/run.go
 func (ctx *context) ResolveAndCompile(pathname string, opts py.CompileOpts) (py.CompileOut, error) {
+	if ctx.opts.Restricted {
+		return py.CompileOut{}, py.ExceptionNewf(py.PermissionError, "files can not be used")
+	}
 	err := ctx.pushBusy()
 	defer ctx.popBusy()
 	if err != nil {
@@ -229,6 +302,10 @@ var defaultPaths = []py.Object{
 
 func resolveRunPath(runPath string, opts py.CompileOpts, pathObjs []py.Object, tryPath func(pyPath string) (bool, error)) error {
 	runPath = strings.TrimSuffix(runPath, "/")
+	if filepath.IsAbs(runPath) {
+		// Absolute paths are independent of the configured search directories.
+		pathObjs = []py.Object{py.String("")}
+	}
 
 	var (
 		err  error

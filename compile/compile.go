@@ -14,11 +14,11 @@ import (
 	"log"
 	"strings"
 
-	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/parser"
-	"github.com/go-python/gpython/py"
-	"github.com/go-python/gpython/symtable"
-	"github.com/go-python/gpython/vm"
+	"github.com/donseba/gpython/ast"
+	"github.com/donseba/gpython/parser"
+	"github.com/donseba/gpython/py"
+	"github.com/donseba/gpython/symtable"
+	"github.com/donseba/gpython/vm"
 )
 
 type loopType byte
@@ -112,6 +112,16 @@ func Compile(src, srcDesc string, mode py.CompileMode, futureFlags int, dont_inh
 	if err != nil {
 		return nil, err
 	}
+	return compileTree(Ast, srcDesc, futureFlags, dont_inherit)
+}
+
+// CompileAst compiles a tree of parser.Parse, for a program that changes the
+// tree before it runs. See Compile for srcDesc.
+func CompileAst(tree ast.Ast, srcDesc string) (*py.Code, error) {
+	return compileTree(tree, srcDesc, 0, true)
+}
+
+func compileTree(Ast ast.Ast, srcDesc string, futureFlags int, dont_inherit bool) (*py.Code, error) {
 	// Make symbol table
 	SymTable, err := symtable.NewSymTable(Ast, srcDesc)
 	if err != nil {
@@ -570,6 +580,9 @@ func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Arg
 	newC.Code.Argcount = int32(len(Args.Args))
 	newC.Code.Kwonlyargcount = int32(len(Args.Kwonlyargs))
 
+	// Load decorators onto stack
+	c.Exprs(DecoratorList)
+
 	// Defaults
 	c.Exprs(Args.Defaults)
 
@@ -605,9 +618,6 @@ func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Arg
 		num_annotations++ // include the tuple
 		c.LoadConst(annotations)
 	}
-
-	// Load decorators onto stack
-	c.Exprs(DecoratorList)
 
 	// Make function or closure, leaving it on the stack
 	posdefaults := uint32(len(Args.Defaults))

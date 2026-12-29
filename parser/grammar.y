@@ -10,8 +10,8 @@ package parser
 
 import (
 	"fmt"
-	"github.com/go-python/gpython/py"
-	"github.com/go-python/gpython/ast"
+	"github.com/donseba/gpython/py"
+	"github.com/donseba/gpython/ast"
 )
 
 // NB can put code blocks in not just at the end
@@ -332,7 +332,7 @@ optional_arglist_call:
 decorator:
 	'@' dotted_name optional_arglist_call NEWLINE
 	{
-		fn := &ast.Name{ExprBase: ast.ExprBase{Pos: $<pos>$}, Id: ast.Identifier($2), Ctx: ast.Load}
+		fn := dottedName($<pos>2, $2)
 		if $3 == nil {
 			$$ = fn
 		} else {
@@ -1539,21 +1539,10 @@ strings:
 	}
 |	strings STRING
 	{
-		switch a := $$.(type) {
-		case py.String:
-			switch b := $2.(type) {
-			case py.String:
-				$$ = a + b
-			default:
-				yylex.(*yyLex).SyntaxError("cannot mix string and nonstring literals")
-			}
-		case py.Bytes:
-			switch b := $2.(type) {
-			case py.Bytes:
-				$$ = append(a, b...)
-			default:
-				yylex.(*yyLex).SyntaxError("cannot mix bytes and nonbytes literals")
-			}
+		$$ = joinStrings($1, $2)
+		if $$ == nil {
+			yylex.(*yyLex).SyntaxError("cannot mix bytes and nonbytes literals")
+			$$ = $1
 		}
 	}
 
@@ -1609,6 +1598,8 @@ atom:
 			$$ = &ast.Str{ExprBase: ast.ExprBase{Pos: $<pos>$}, S: s}
 		case py.Bytes:
 			$$ = &ast.Bytes{ExprBase: ast.ExprBase{Pos: $<pos>$}, S: s}
+		case *fString:
+			$$ = s.expr($<pos>$)
 		default:
 			panic("not Bytes or String in strings")
 		}
