@@ -19,7 +19,7 @@ jobs:
     name: Build
     strategy:
       matrix:
-        go-version: [1.19.x, 1.18.x]
+        go-version: [1.27.x, 1.26.x]
         platform: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.platform }}
     steps:
@@ -97,7 +97,7 @@ jobs:
       with:
         install-go: false
         cache-key: ${{ matrix.platform }}
-        version: "2022.1"
+        version: "2026.2.2"
     - name: Upload-Coverage
       if: matrix.platform == 'ubuntu-latest'
       uses: codecov/codecov-action@v3

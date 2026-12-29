@@ -12,9 +12,9 @@ package main
 import (
 	"log"
 	"runtime"
+	"syscall/js"
 
 	"github.com/donseba/gpython/repl"
-	"github.com/gopherjs/gopherwasm/js" // gopherjs to wasm converter shim
 
 	// import required modules
 	_ "github.com/donseba/gpython/stdlib"
@@ -38,7 +38,7 @@ func (t *termIO) Print(out string) {
 var document js.Value
 
 func isUndefined(node js.Value) bool {
-	return node == js.Undefined()
+	return node.IsUndefined() || node.IsNull()
 }
 
 func getElementById(name string) js.Value {
@@ -76,8 +76,9 @@ func main() {
 
 	// Make a repl referring to an empty term for the moment
 	REPL := repl.New(nil)
-	cb := js.NewCallback(func(args []js.Value) {
+	cb := js.FuncOf(func(this js.Value, args []js.Value) interface{} {
 		REPL.Run(args[0].String())
+		return nil
 	})
 
 	// Create a jquery terminal instance

@@ -123,7 +123,7 @@ func (p *fStringParser) parse(inSpec bool) (parts []fPart, err error) {
 		text := &literal
 		if !p.raw {
 			if text, err = DecodeEscape(&literal, false); err != nil {
-				return fmt.Errorf("Decode error: %v", err)
+				return fmt.Errorf("decode error: %v", err)
 			}
 		}
 		parts = append(parts, fPart{text: text.String()})
