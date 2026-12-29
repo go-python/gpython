@@ -112,6 +112,16 @@ func Compile(src, srcDesc string, mode py.CompileMode, futureFlags int, dont_inh
 	if err != nil {
 		return nil, err
 	}
+	return compileTree(Ast, srcDesc, futureFlags, dont_inherit)
+}
+
+// CompileAst compiles a tree of parser.Parse, for a program that changes the
+// tree before it runs. See Compile for srcDesc.
+func CompileAst(tree ast.Ast, srcDesc string) (*py.Code, error) {
+	return compileTree(tree, srcDesc, 0, true)
+}
+
+func compileTree(Ast ast.Ast, srcDesc string, futureFlags int, dont_inherit bool) (*py.Code, error) {
 	// Make symbol table
 	SymTable, err := symtable.NewSymTable(Ast, srcDesc)
 	if err != nil {
