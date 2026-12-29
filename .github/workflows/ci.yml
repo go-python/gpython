@@ -61,6 +61,14 @@ jobs:
         sudo apt-get update
         sudo apt-get install -qq pkg-config python3
     
+    - name: Gofmt
+      if: matrix.platform == 'ubuntu-latest'
+      run: |
+        test -z "$(gofmt -l . | tee /dev/stderr)"
+    - name: Vet
+      if: matrix.platform == 'ubuntu-latest'
+      run: |
+        go vet $TAGS -composites=false ./...
     - name: Build-Linux-32b
       if: matrix.platform == 'ubuntu-latest'
       run: |
