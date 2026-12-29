@@ -1,6 +1,6 @@
 module github.com/donseba/gpython
 
-go 1.26
+go 1.27.5
 
 require (
 	github.com/google/go-cmp v0.5.8
