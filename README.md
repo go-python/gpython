@@ -24,6 +24,7 @@ modules are written in C not python.  The converted modules are:
   * builtins
   * marshal
   * math
+  * random
   * time
   * sys
 
@@ -60,6 +61,55 @@ Python ones.
 
 @ncw started gpython in 2013 and work on is sporadic. If you or someone
 you know would be interested to take it futher, it would be much appreciated.
+
+## Running scripts of others
+
+A program that runs scripts written by its users can limit what they do:
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+defer cancel()
+
+pyCtx := py.NewContext(py.ContextOpts{
+	GoContext:  ctx,                        // stops the script, also inside try/except
+	MaxAlloc:   64 << 20,                   // bytes
+	MaxDepth:   200,                        // nested calls, 1000 when it is 0
+	Restricted: true,                       // no files, no input(), and only these modules
+	Modules:    []string{"math", "random"},
+	Stdout:     &out,
+})
+defer pyCtx.Close()
+
+module, err := pyCtx.ModuleInit(&py.ModuleImpl{
+	Info: py.ModuleInfo{Name: "script"},
+	Globals: py.StringDict{
+		"say": py.MustNewMethod("say", say, 0, "say(text)"), // a Go function
+	},
+})
+// ...
+code, err := py.Compile(source, "script", py.ExecMode, 0, true)
+// ...
+_, err = pyCtx.RunCode(code, module.Globals, module.Globals, nil)
+```
+
+When a limit is reached, `err` is the error of the Go context or a
+`*py.MemoryLimitError`. A script can not catch these.
+
+  * `MaxAlloc` is an estimate of everything a script makes, also of what it no
+    longer uses. It is not a hard limit of the process. Run hostile code in a
+    separate process with a limit of the operating system.
+  * A Go function that is given to a script has to watch the Go context itself.
+  * Use a `py.Context` from one goroutine at a time.
+
+## Differences with CPython
+
+Added since Python 3.4: f-strings, `_` in formats, and dicts that keep their order.
+Not supported:
+
+  * `[*a, *b]`, `{**a}`, `1_000`, `:=`, `match`, `async` and annotations of variables
+  * classes that extend a built-in type other than an exception, such as `class A(list)`
+  * `__hash__`: an instance is only the same key as itself
+  * the same random numbers as CPython after `random.seed()`
 
 ## Getting Started
 

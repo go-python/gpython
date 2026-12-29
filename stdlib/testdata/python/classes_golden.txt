@@ -1,0 +1,27 @@
+False True True True [P(1), P(2)] P(2) False True 5 [1, 0] P(3) P(30) P(-1) False False True
+P(6) ('k', 1)
+3 1 True
+in
+P(3)
+uit False
+Lijst ('hoi', 2) ('hoi', 2) True Lijst('hoi', 2)
+Sub sub! ('hoi', 2) True Sub('hoi', 2)
+KeyError ('hoi', 2) ('hoi', 2) False KeyError('hoi', 2)
+eind
+ja sub!
+'k' KeyError('k')
+attr
+50
+te heet
+0 4 [] 4 8 X Y Y False 3 True False True True True True True True True True
+2
+610 30 True None É€ 2 €
+True False False True True False False True True
+TE
+NE
+a
+b x	y 31 3 2 1000.0 2.0 1.4142135623730951
+[[0, 5, 0], [0, 0, 0]]
+----------
+0 1 2
+1 3 4
