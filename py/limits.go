@@ -244,7 +244,7 @@ func (l *Limits) Mul(a, b Object) error {
 	case !bInt:
 		return nil
 	}
-	count, err := IndexInt(b)
+	count, err := Index(b)
 	if err != nil {
 		return nil // The operation gives the error
 	}
@@ -263,7 +263,7 @@ func (l *Limits) Pow(a, b Object) error {
 	if _, ok := intBits(b); !ok {
 		return nil
 	}
-	exponent, err := IndexInt(b)
+	exponent, err := Index(b)
 	if err != nil {
 		if negative, _ := Lt(b, Int(0)); negative == True {
 			return nil
@@ -288,7 +288,7 @@ func (l *Limits) Lshift(a, b Object) error {
 	if !ok || bits == 0 {
 		return nil
 	}
-	shift, err := IndexInt(b)
+	shift, err := Index(b)
 	if err != nil {
 		return nil // The operation gives the error
 	}

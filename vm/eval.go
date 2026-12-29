@@ -559,7 +559,6 @@ func unpack_iterable(vm *Vm, v py.Object, argcnt int, argcntafter int, sp int) e
 	}
 	sp--
 	vm.frame.Stack[sp] = l
-	i++
 
 	ll := l.Len()
 	if ll < argcntafter {

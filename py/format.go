@@ -265,7 +265,7 @@ func (s *formatSpec) formatFloat(v Object, f float64) (Object, error) {
 		text = floatRepr(f)
 	default:
 		text = generalFloat(f, precision, precision-1, s.alternate)
-		if strings.IndexAny(text, ".e") < 0 {
+		if !strings.ContainsAny(text, ".e") {
 			text += ".0"
 		}
 	}

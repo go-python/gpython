@@ -19,7 +19,7 @@ jobs:
     name: Build
     strategy:
       matrix:
-        go-version: [1.19.x, 1.18.x]
+        go-version: [1.27.x]
         platform: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.platform }}
     steps:
@@ -39,7 +39,7 @@ jobs:
         fetch-depth: 1
 
     - name: Cache-Go
-      uses: actions/cache@v4
+      uses: actions/cache@v5
       with:
         # In order:
         # * Module download cache
@@ -61,6 +61,14 @@ jobs:
         sudo apt-get update
         sudo apt-get install -qq pkg-config python3
     
+    - name: Gofmt
+      if: matrix.platform == 'ubuntu-latest'
+      run: |
+        test -z "$(gofmt -l . | tee /dev/stderr)"
+    - name: Vet
+      if: matrix.platform == 'ubuntu-latest'
+      run: |
+        go vet $TAGS -composites=false ./...
     - name: Build-Linux-32b
       if: matrix.platform == 'ubuntu-latest'
       run: |
@@ -97,7 +105,7 @@ jobs:
       with:
         install-go: false
         cache-key: ${{ matrix.platform }}
-        version: "2022.1"
+        version: "2026.2.2"
     - name: Upload-Coverage
       if: matrix.platform == 'ubuntu-latest'
       uses: codecov/codecov-action@v3
