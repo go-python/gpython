@@ -35,7 +35,7 @@ func TestLikeCPython(t *testing.T) {
 func run(t testing.TB, source string, opts py.ContextOpts) (string, error) {
 	t.Helper()
 	if opts.GoContext == nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
 		opts.GoContext = ctx
 	}
@@ -118,7 +118,12 @@ func TestMemory(t *testing.T) {
 	} {
 		source := source
 		t.Run(name, func(t *testing.T) {
-			out, err := run(t, source, py.ContextOpts{MaxAlloc: 32 << 20})
+			maxAlloc := int64(32 << 20)
+			switch name {
+			case "append", "dict", "comprehension", "list of range", "set", "objects":
+				maxAlloc = 4 << 20 // These grow by one at a time, which is slow with -race
+			}
+			out, err := run(t, source, py.ContextOpts{MaxAlloc: maxAlloc})
 			var limit *py.MemoryLimitError
 			if !errors.As(err, &limit) {
 				t.Errorf("got error %v", err)
