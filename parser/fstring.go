@@ -14,8 +14,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/ast"
+	"github.com/donseba/gpython/py"
 )
 
 // fString is an f-string literal. It is only used while parsing.

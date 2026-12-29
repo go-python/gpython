@@ -10,8 +10,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/go-python/gpython/parser"
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/parser"
+	"github.com/donseba/gpython/py"
 )
 
 func EqString(t *testing.T, name string, a, b string) {

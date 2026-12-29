@@ -12,8 +12,8 @@ import (
 	"os/user"
 	"path/filepath"
 
-	"github.com/go-python/gpython/py"
-	"github.com/go-python/gpython/repl"
+	"github.com/donseba/gpython/py"
+	"github.com/donseba/gpython/repl"
 	"github.com/peterh/liner"
 )
 

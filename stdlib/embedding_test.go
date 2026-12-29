@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-python/gpython/py"
-	"github.com/go-python/gpython/pytest"
-	_ "github.com/go-python/gpython/stdlib"
+	"github.com/donseba/gpython/py"
+	"github.com/donseba/gpython/pytest"
+	_ "github.com/donseba/gpython/stdlib"
 )
 
 // The golden files are the output of CPython 3.12, so do not use -regen here.

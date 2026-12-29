@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/go-python/gpython/py"
-	_ "github.com/go-python/gpython/stdlib"
+	"github.com/donseba/gpython/py"
+	_ "github.com/donseba/gpython/stdlib"
 )
 
 // A registered ModuleImpl is shared by every Context, so importing a CodeSrc

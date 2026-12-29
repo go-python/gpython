@@ -7,7 +7,7 @@ package tempfile_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/pytest"
+	"github.com/donseba/gpython/pytest"
 )
 
 func TestTempfile(t *testing.T) {

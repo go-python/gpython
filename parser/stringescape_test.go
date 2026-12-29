@@ -8,7 +8,7 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/py"
 )
 
 func TestDecodeEscape(t *testing.T) {

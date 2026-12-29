@@ -18,8 +18,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/ast"
+	"github.com/donseba/gpython/py"
 )
 
 // The parser expects the lexer to return 0 on EOF.  Give it a name

@@ -7,9 +7,9 @@ package pytest
 import (
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/py"
 
-	_ "github.com/go-python/gpython/stdlib"
+	_ "github.com/donseba/gpython/stdlib"
 )
 
 // Regression test for https://github.com/go-python/gpython/issues/257

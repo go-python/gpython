@@ -10,8 +10,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/go-python/gpython/py"
-	"github.com/go-python/gpython/vm"
+	"github.com/donseba/gpython/py"
+	"github.com/donseba/gpython/vm"
 )
 
 // Possible prompts for the REPL

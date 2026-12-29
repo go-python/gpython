@@ -9,7 +9,7 @@ package time
 import (
 	"time"
 
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/py"
 )
 
 const time_doc = `time() -> floating point number

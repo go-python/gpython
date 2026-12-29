@@ -11,7 +11,7 @@ import (
 	"math/rand"
 	"time"
 
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/py"
 )
 
 func init() {

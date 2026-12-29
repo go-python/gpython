@@ -14,11 +14,11 @@ import (
 	"log"
 	"strings"
 
-	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/parser"
-	"github.com/go-python/gpython/py"
-	"github.com/go-python/gpython/symtable"
-	"github.com/go-python/gpython/vm"
+	"github.com/donseba/gpython/ast"
+	"github.com/donseba/gpython/parser"
+	"github.com/donseba/gpython/py"
+	"github.com/donseba/gpython/symtable"
+	"github.com/donseba/gpython/vm"
 )
 
 type loopType byte

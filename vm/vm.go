@@ -6,7 +6,7 @@
 package vm
 
 import (
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/py"
 )
 
 //go:generate stringer -type=vmStatus,OpCode -output stringer.go

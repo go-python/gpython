@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/go-python/gpython/py"
-	"github.com/go-python/gpython/pytest"
+	"github.com/donseba/gpython/py"
+	"github.com/donseba/gpython/pytest"
 )
 
 func TestVm(t *testing.T) {

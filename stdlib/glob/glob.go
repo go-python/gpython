@@ -8,7 +8,7 @@ package glob
 import (
 	"path/filepath"
 
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/py"
 )
 
 func init() {

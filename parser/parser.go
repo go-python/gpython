@@ -13,7 +13,7 @@ package parser
 import (
 	"strings"
 
-	"github.com/go-python/gpython/ast"
+	"github.com/donseba/gpython/ast"
 )
 
 // dottedName returns the expression for a dotted name such as "a.b.c": a

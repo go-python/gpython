@@ -7,7 +7,7 @@ package ast
 import (
 	"fmt"
 
-	"github.com/go-python/gpython/py"
+	"github.com/donseba/gpython/py"
 )
 
 // maxDepth is the number of levels code can have. Much more would exhaust the stack.
