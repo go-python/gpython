@@ -643,7 +643,7 @@ func (a Int) M__round__(digits Object) (Object, error) {
 		digits := r % scale
 		r -= digits
 		// Round
-		if 2*digits >= scale {
+		if 2*digits > scale || (2*digits == scale && (r/scale)%2 != 0) {
 			r += scale
 		}
 		if negative {

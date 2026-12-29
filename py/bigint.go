@@ -514,7 +514,8 @@ func (a *BigInt) M__round__(digits Object) (Object, error) {
 		r.Sub(r, digits)
 		// Round
 		digits.Lsh(digits, 1)
-		if digits.Cmp(scale) >= 0 {
+		half := digits.Cmp(scale)
+		if half > 0 || (half == 0 && new(big.Int).Div(r, scale).Bit(0) != 0) {
 			r.Add(r, scale)
 		}
 		if negative {

@@ -63,7 +63,7 @@ except TypeError:
 try:
     os.environ.get(15)
     print("expected an error with os.environ.get(15)")
-except KeyError:
+except TypeError:
     print("os.environ.get(15) failed [OK]")
 
 try:

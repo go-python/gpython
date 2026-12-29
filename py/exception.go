@@ -73,6 +73,7 @@ var (
 	TimeoutError              = OSError.NewType("TimeoutError", "Timeout expired.", nil, nil)
 	ReferenceError            = ExceptionType.NewType("ReferenceError", "Weak ref proxy used after referent went away.", nil, nil)
 	RuntimeError              = ExceptionType.NewType("RuntimeError", "Unspecified run-time error.", nil, nil)
+	RecursionError            = RuntimeError.NewType("RecursionError", "Recursion limit exceeded.", nil, nil)
 	NotImplementedError       = RuntimeError.NewType("NotImplementedError", "Method or function hasn't been implemented yet.", nil, nil)
 	SyntaxError               = ExceptionType.NewType("SyntaxError", "Invalid syntax.", nil, nil)
 	IndentationError          = SyntaxError.NewType("IndentationError", "Improper indentation.", nil, nil)
@@ -177,7 +178,7 @@ func exceptionNew(metatype *Type, args Tuple) *Exception {
 
 // ExceptionNew
 func ExceptionNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
-	if len(kwargs) != 0 {
+	if len(kwargs) != 0 && metatype.Flags&TPFLAGS_HEAPTYPE == 0 {
 		// FIXME this causes an initialization loop
 		// return nil, ExceptionNewf(TypeError, "%s does not take keyword arguments", metatype.Name)
 		return nil, fmt.Errorf("TypeError: %s does not take keyword arguments", metatype.Name)
@@ -274,9 +275,6 @@ func MakeSyntaxError(r interface{}, filename string, lineno int, offset int, lin
 // Checks that the object passed in is a class and is an exception
 func ExceptionClassCheck(err Object) bool {
 	if t, ok := err.(*Type); ok {
-		// FIXME not telling instances and classes apart
-		// properly! This could be an instance of something
-		// here
 		return t.Flags&TPFLAGS_BASE_EXC_SUBCLASS != 0
 	}
 	return false
@@ -359,19 +357,56 @@ func IsException(exception *Type, r interface{}) bool {
 
 // FIXME prototype __getattr__ before we do introspection!
 func (e *Exception) M__getattr__(name string) (Object, error) {
-	return e.Args, nil // FIXME All attributes are args!
+	args, _ := e.Args.(Tuple)
+	switch {
+	case name == "args":
+		return args, nil
+	case name == "value" && e.Base.IsSubtype(StopIteration):
+		if len(args) > 0 {
+			return args[0], nil
+		}
+		return None, nil
+	}
+	return nil, ExceptionNewf(AttributeError, "'%s' object has no attribute '%s'", e.Base.Name, name)
+}
+
+// GetDict returns the attributes that are set by a script.
+func (e *Exception) GetDict() StringDict {
+	if e.Dict == nil {
+		e.Dict = make(StringDict)
+	}
+	return e.Dict
 }
 
 func (e *Exception) M__str__() (Object, error) {
-	msg := e.Args.(Tuple)[0]
-	return msg, nil
+	if method := e.Base.Lookup("__str__"); method != nil {
+		return Call(method, Tuple{e}, nil)
+	}
+	args, ok := e.Args.(Tuple)
+	if !ok || len(args) == 0 {
+		return String(""), nil
+	}
+	if len(args) > 1 {
+		return args.M__repr__()
+	}
+	if e.Base.IsSubtype(KeyError) {
+		return Repr(args[0])
+	}
+	return Str(args[0])
 }
 
 func (e *Exception) M__repr__() (Object, error) {
+	if method := e.Base.Lookup("__repr__"); method != nil {
+		return Call(method, Tuple{e}, nil)
+	}
 	typ := e.Base.Name
 	args := e.Args.(Tuple)
 	if len(args) == 0 {
 		return String(fmt.Sprintf("%s()", typ)), nil
+	}
+	if len(args) == 1 {
+		text, err := ReprAsString(args[0])
+		return String(typ + "(" + text + ")"), err
 	}
 	msg, err := args.M__repr__()
 	if err != nil {

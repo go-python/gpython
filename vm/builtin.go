@@ -68,7 +68,22 @@ func builtinEvalOrExec(ctx py.Context, args py.Tuple, kwargs, currentLocals, cur
 	if code.GetNumFree() > 0 {
 		return nil, py.ExceptionNewf(py.TypeError, "code passed to %s() may not contain free variables", mode)
 	}
-	return ctx.RunCode(code, globalsDict, localsDict, nil)
+	res, err := ctx.RunCode(code, globalsDict, localsDict, nil)
+
+	// The code ran with a copy of a *py.Dict, because variables are in a StringDict.
+	for _, d := range []struct {
+		to   py.Object
+		from py.StringDict
+	}{{globals, globalsDict}, {locals, localsDict}} {
+		if to, ok := d.to.(*py.Dict); ok {
+			for name, value := range d.from {
+				if err := to.Set(py.String(name), value); err != nil {
+					return nil, err
+				}
+			}
+		}
+	}
+	return res, err
 }
 
 func builtinEval(ctx py.Context, args py.Tuple, kwargs, currentLocals, currentGlobals, builtins py.StringDict) (py.Object, error) {
@@ -81,4 +96,42 @@ func builtinExec(ctx py.Context, args py.Tuple, kwargs, currentLocals, currentGl
 		return nil, err
 	}
 	return py.None, nil
+}
+
+// builtinSuper implements super(). Without arguments it uses the class of the
+// method that calls it, and the first argument of that method.
+func builtinSuper(args py.Tuple, kwargs py.StringDict, f *py.Frame) (py.Object, error) {
+	if len(kwargs) > 0 {
+		return nil, py.ExceptionNewf(py.TypeError, "super() takes no keyword arguments")
+	}
+	switch len(args) {
+	case 2:
+		return py.NewSuper(args[0], args[1])
+	case 0:
+	default:
+		return nil, py.ExceptionNewf(py.TypeError, "super() needs a class and a value, or no arguments")
+	}
+
+	var class, self py.Object
+	cells := len(f.Code.Cellvars)
+	for i, name := range f.Code.Freevars {
+		if name == "__class__" {
+			class = f.CellAndFreeVars[cells+i].(*py.Cell).Get()
+		}
+	}
+	if f.Code.Argcount > 0 {
+		self = f.LocalVars[0]
+		for i, name := range f.Code.Cellvars {
+			if self == nil && name == f.Code.Varnames[0] {
+				self = f.CellAndFreeVars[i].(*py.Cell).Get()
+			}
+		}
+	}
+	if class == nil {
+		return nil, py.ExceptionNewf(py.RuntimeError, "super(): __class__ cell not found")
+	}
+	if self == nil {
+		return nil, py.ExceptionNewf(py.RuntimeError, "super(): no arguments")
+	}
+	return py.NewSuper(class, self)
 }

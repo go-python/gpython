@@ -28,17 +28,6 @@ func init() {
 		return NoneType{}, nil
 	}, 0, "append(item)")
 
-	ListType.Dict["extend"] = MustNewMethod("extend", func(self Object, args Tuple) (Object, error) {
-		listSelf := self.(*List)
-		if len(args) != 1 {
-			return nil, ExceptionNewf(TypeError, "append() takes exactly one argument (%d given)", len(args))
-		}
-		if oList, ok := args[0].(*List); ok {
-			listSelf.Items = append(listSelf.Items, oList.Items...)
-		}
-		return NoneType{}, nil
-	}, 0, "extend([item])")
-
 	ListType.Dict["sort"] = MustNewMethod("sort", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
 		const funcName = "sort"
 		l, isList := self.(*List)
@@ -174,7 +163,7 @@ func (l *List) M__str__() (Object, error) {
 }
 
 func (l *List) M__repr__() (Object, error) {
-	return Tuple(l.Items).repr("[", "]")
+	return containerRepr(l)
 }
 
 func (l *List) M__len__() (Object, error) {
@@ -340,26 +329,51 @@ var _ I__iter__ = (*List)(nil)
 var _ I__getitem__ = (*List)(nil)
 var _ I__setitem__ = (*List)(nil)
 
-// var _ richComparison = (*List)(nil)
+var _ richComparison = (*List)(nil)
+
+func (a *List) M__lt__(other Object) (Object, error) {
+	b, ok := other.(*List)
+	if !ok {
+		return NotImplemented, nil
+	}
+	order, err := itemsCompare(a.Items, b.Items)
+	return NewBool(order < 0), err
+}
+
+func (a *List) M__le__(other Object) (Object, error) {
+	b, ok := other.(*List)
+	if !ok {
+		return NotImplemented, nil
+	}
+	order, err := itemsCompare(a.Items, b.Items)
+	return NewBool(order <= 0), err
+}
+
+func (a *List) M__gt__(other Object) (Object, error) {
+	b, ok := other.(*List)
+	if !ok {
+		return NotImplemented, nil
+	}
+	order, err := itemsCompare(a.Items, b.Items)
+	return NewBool(order > 0), err
+}
+
+func (a *List) M__ge__(other Object) (Object, error) {
+	b, ok := other.(*List)
+	if !ok {
+		return NotImplemented, nil
+	}
+	order, err := itemsCompare(a.Items, b.Items)
+	return NewBool(order >= 0), err
+}
 
 func (a *List) M__eq__(other Object) (Object, error) {
 	b, ok := other.(*List)
 	if !ok {
 		return NotImplemented, nil
 	}
-	if len(a.Items) != len(b.Items) {
-		return False, nil
-	}
-	for i := range a.Items {
-		eq, err := Eq(a.Items[i], b.Items[i])
-		if err != nil {
-			return nil, err
-		}
-		if eq == False {
-			return False, nil
-		}
-	}
-	return True, nil
+	equal, err := new(comparison).items(a.Items, b.Items)
+	return NewBool(equal), err
 }
 
 func (a *List) M__ne__(other Object) (Object, error) {
@@ -367,19 +381,8 @@ func (a *List) M__ne__(other Object) (Object, error) {
 	if !ok {
 		return NotImplemented, nil
 	}
-	if len(a.Items) != len(b.Items) {
-		return True, nil
-	}
-	for i := range a.Items {
-		eq, err := Eq(a.Items[i], b.Items[i])
-		if err != nil {
-			return nil, err
-		}
-		if eq == False {
-			return True, nil
-		}
-	}
-	return False, nil
+	equal, err := new(comparison).items(a.Items, b.Items)
+	return NewBool(!equal), err
 }
 
 type sortable struct {

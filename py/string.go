@@ -510,22 +510,7 @@ Changed in version 3.1: %f conversions for numbers whose absolute
 value is over 1e50 are no longer replaced by %g conversions.
 */
 func (a String) M__mod__(other Object) (Object, error) {
-	var values Tuple
-	switch b := other.(type) {
-	case Tuple:
-		values = b
-	default:
-		values = Tuple{other}
-	}
-	// FIXME not a full implementation ;-)
-	params := make([]interface{}, len(values))
-	for i := range values {
-		params[i] = values[i]
-	}
-	s := string(a)
-	s = strings.Replace(s, "%s", "%v", -1)
-	s = strings.Replace(s, "%r", "%#v", -1)
-	return String(fmt.Sprintf(s, params...)), nil
+	return formatPercent(string(a), other)
 }
 
 func (a String) M__rmod__(other Object) (Object, error) {

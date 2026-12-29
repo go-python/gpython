@@ -225,12 +225,30 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 		return res, err
 	}
 
+	// The attributes of a class, which can come from its base classes
+	if class, ok := self.(*Type); ok && !class.IsInstance() {
+		res = class.Lookup(key)
+		meta := class.Type().NativeGetAttrOrNil(key)
+		if _, ok := meta.(I__set__); res != nil && !ok {
+			if I, ok := res.(I__get__); ok {
+				return I.M__get__(None, class)
+			}
+			return res, nil
+		}
+		if key == "__name__" && meta == nil {
+			return String(class.Name), nil
+		}
+	}
+	if key == "__class__" {
+		return self.Type(), nil
+	}
+
 	// Look up any __special__ methods as M__special__ and return a bound method
 	if len(key) >= 5 && strings.HasPrefix(key, "__") && strings.HasSuffix(key, "__") {
 		objectValue := reflect.ValueOf(self)
 		methodValue := objectValue.MethodByName("M" + key)
 		if methodValue.IsValid() {
-			return newBoundMethod(key, methodValue.Interface())
+			return newBoundMethod(self, key, methodValue.Interface())
 		}
 	}
 
@@ -278,6 +296,10 @@ func GetAttr(self Object, keyObj Object) (res Object, err error) {
 
 // SetAttrString
 func SetAttrString(self Object, key string, value Object) (Object, error) {
+	if t, ok := self.(*Type); ok && t.isBuiltin() {
+		return nil, ExceptionNewf(TypeError, "can't set attributes of built-in/extension type '%s'", t.Name)
+	}
+
 	// First look in type's dictionary etc for a property that could
 	// be set - do this before looking in the instance dictionary
 	setter := self.Type().NativeGetAttrOrNil(key)
@@ -321,6 +343,10 @@ func SetAttr(self Object, keyObj Object, value Object) (Object, error) {
 
 // DeleteAttrString
 func DeleteAttrString(self Object, key string) error {
+	if t, ok := self.(*Type); ok && t.isBuiltin() {
+		return ExceptionNewf(TypeError, "can't set attributes of built-in/extension type '%s'", t.Name)
+	}
+
 	// First look in type's dictionary etc for a property that could
 	// be set - do this before looking in the instance dictionary
 	deleter := self.Type().NativeGetAttrOrNil(key)

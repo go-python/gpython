@@ -3,19 +3,14 @@
 // license that can be found in the LICENSE file.
 
 // Set and FrozenSet types
-//
-// FIXME preliminary implementation only - doesn't work properly!
 
 package py
 
-import "bytes"
-
 var SetType = NewTypeX("set", "set() -> new empty set object\nset(iterable) -> new set object\n\nBuild an unordered collection of unique elements.", SetNew, nil)
 
-type SetValue struct{}
-
+// Set is a set. It keeps the order in which items are added.
 type Set struct {
-	items map[Object]SetValue
+	dict *Dict // the items are the keys
 }
 
 // Type of this Set object
@@ -25,41 +20,174 @@ func (o *Set) Type() *Type {
 
 // Make a new empty set
 func NewSet() *Set {
-	return &Set{
-		items: make(map[Object]SetValue),
-	}
+	return &Set{dict: NewDict()}
 }
 
 // Make a new empty set with capacity for n items
 func NewSetWithCapacity(n int) *Set {
-	return &Set{
-		items: make(map[Object]SetValue, n),
-	}
+	return NewSet()
 }
 
 // Make a new set with the items passed in
+//
+// Items that can not be hashed are left out, use Update to get an error.
 func NewSetFromItems(items []Object) *Set {
-	s := NewSetWithCapacity(len(items))
+	s := NewSet()
 	for _, item := range items {
-		s.items[item] = SetValue{}
+		_ = s.Add(item)
 	}
 	return s
 }
 
+func setItems(v Object) (*Set, error) {
+	switch x := v.(type) {
+	case *Set:
+		return x, nil
+	case *FrozenSet:
+		return &x.Set, nil
+	}
+	return SequenceSet(v)
+}
+
 func init() {
-	SetType.Dict["add"] = MustNewMethod("add", func(self Object, args Tuple) (Object, error) {
-		setSelf := self.(*Set)
-		if len(args) != 1 {
-			return nil, ExceptionNewf(TypeError, "append() takes exactly one argument (%d given)", len(args))
+	method := func(name, doc string, min, max int, fn func(s *Set, args Tuple) (Object, error)) {
+		m := MustNewMethod(name, func(self Object, args Tuple) (Object, error) {
+			var s *Set
+			switch x := self.(type) {
+			case *Set:
+				s = x
+			case *FrozenSet:
+				s = &x.Set
+			default:
+				return nil, ExceptionNewf(TypeError, "descriptor '%s' requires a 'set' object", name)
+			}
+			if err := checkArgs(name, args, min, max); err != nil {
+				return nil, err
+			}
+			return fn(s, args)
+		}, 0, doc)
+		SetType.Dict[name] = m
+		switch name {
+		case "add", "remove", "discard", "pop", "clear", "update":
+		default:
+			FrozenSetType.Dict[name] = m
 		}
-		setSelf.Add(args[0])
-		return NoneType{}, nil
-	}, 0, "add(value)")
+	}
+	const many = 1 << 30
+
+	method("add", "add(value)", 1, 1, func(s *Set, args Tuple) (Object, error) {
+		return None, s.Add(args[0])
+	})
+	method("remove", "remove(value) -> remove value, a KeyError when it is not there", 1, 1, func(s *Set, args Tuple) (Object, error) {
+		return mappingDelItem(s.dict, args[0])
+	})
+	method("discard", "discard(value) -> remove value when it is there", 1, 1, func(s *Set, args Tuple) (Object, error) {
+		_, err := s.dict.Delete(args[0])
+		return None, err
+	})
+	method("pop", "pop() -> remove and return a value", 0, 0, func(s *Set, args Tuple) (Object, error) {
+		keys := s.dict.Keys()
+		if len(keys) == 0 {
+			return nil, ExceptionNewf(KeyError, "pop from an empty set")
+		}
+		_, err := s.dict.Delete(keys[0])
+		return keys[0], err
+	})
+	method("clear", "clear() -> remove all values", 0, 0, func(s *Set, args Tuple) (Object, error) {
+		s.dict = NewDict()
+		return None, nil
+	})
+	method("copy", "copy() -> a new set with the same values", 0, 0, func(s *Set, args Tuple) (Object, error) {
+		return s.combine(NewSet(), always, never), nil
+	})
+	method("update", "update(*others) -> add the values of others", 0, many, func(s *Set, args Tuple) (Object, error) {
+		for _, arg := range args {
+			other, err := setItems(arg)
+			if err != nil {
+				return nil, err
+			}
+			if err := s.Update(other.dict.Keys()); err != nil {
+				return nil, err
+			}
+		}
+		return None, nil
+	})
+	combine := func(name, doc string, fn func(a, b *Set) *Set) {
+		method(name, doc, 0, many, func(s *Set, args Tuple) (Object, error) {
+			out := s.combine(NewSet(), always, never)
+			for _, arg := range args {
+				other, err := setItems(arg)
+				if err != nil {
+					return nil, err
+				}
+				out = fn(out, other)
+			}
+			return out, nil
+		})
+	}
+	combine("union", "union(*others) -> the values that are in any of the sets", (*Set).or)
+	combine("intersection", "intersection(*others) -> the values that are in all sets", (*Set).and)
+	combine("difference", "difference(*others) -> the values that are not in the others", (*Set).sub)
+	combine("symmetric_difference", "symmetric_difference(other) -> the values that are in one of the sets", (*Set).xor)
+
+	compare := func(name, doc string, fn func(a, b *Set) bool) {
+		method(name, doc, 1, 1, func(s *Set, args Tuple) (Object, error) {
+			other, err := setItems(args[0])
+			if err != nil {
+				return nil, err
+			}
+			return NewBool(fn(s, other)), nil
+		})
+	}
+	compare("issubset", "issubset(other) -> whether all values are in other", (*Set).within)
+	compare("issuperset", "issuperset(other) -> whether all values of other are in this set", func(a, b *Set) bool { return b.within(a) })
+	compare("isdisjoint", "isdisjoint(other) -> whether no value is in both sets", func(a, b *Set) bool { return a.and(b).dict.Len() == 0 })
 }
 
 // Add an item to the set
-func (s *Set) Add(item Object) {
-	s.items[item] = SetValue{}
+func (s *Set) Add(item Object) error {
+	return s.dict.Set(item, None)
+}
+
+func (s *Set) has(item Object) bool {
+	_, ok, _ := s.dict.Get(item)
+	return ok
+}
+
+func always(bool) bool  { return true }
+func never(bool) bool   { return false }
+func both(in bool) bool { return in }
+func only(in bool) bool { return !in }
+
+// combine makes a set of the items of s for which mine is true, and the items of
+// other for which theirs is true. They are called with whether the item is in the other set.
+func (s *Set) combine(other *Set, mine, theirs func(bool) bool) *Set {
+	out := NewSet()
+	for _, item := range s.dict.Keys() {
+		if mine(other.has(item)) {
+			_ = out.Add(item)
+		}
+	}
+	for _, item := range other.dict.Keys() {
+		if theirs(s.has(item)) {
+			_ = out.Add(item)
+		}
+	}
+	return out
+}
+
+func (s *Set) and(b *Set) *Set { return s.combine(b, both, never) }
+func (s *Set) or(b *Set) *Set  { return s.combine(b, always, always) }
+func (s *Set) sub(b *Set) *Set { return s.combine(b, only, never) }
+func (s *Set) xor(b *Set) *Set { return s.combine(b, only, only) }
+
+func (s *Set) within(other *Set) bool {
+	for _, item := range s.dict.Keys() {
+		if !other.has(item) {
+			return false
+		}
+	}
+	return true
 }
 
 // SetNew
@@ -75,10 +203,19 @@ func SetNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	return NewSet(), nil
 }
 
-var FrozenSetType = NewType("frozenset", "frozenset() -> empty frozenset object\nfrozenset(iterable) -> frozenset object\n\nBuild an immutable unordered collection of unique elements.")
+var FrozenSetType = NewTypeX("frozenset", "frozenset() -> empty frozenset object\nfrozenset(iterable) -> frozenset object\n\nBuild an immutable unordered collection of unique elements.", FrozenSetNew, nil)
 
 type FrozenSet struct {
 	Set
+}
+
+// FrozenSetNew
+func FrozenSetNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
+	s, err := SetNew(metatype, args, kwargs)
+	if err != nil {
+		return nil, err
+	}
+	return &FrozenSet{Set: *s.(*Set)}, nil
 }
 
 // Type of this FrozenSet object
@@ -101,157 +238,88 @@ func NewFrozenSetFromItems(items []Object) *FrozenSet {
 }
 
 // Extend the set with items
-func (s *Set) Update(items []Object) {
+func (s *Set) Update(items []Object) error {
 	for _, item := range items {
-		s.items[item] = SetValue{}
-	}
-}
-
-func (s *Set) M__len__() (Object, error) {
-	return Int(len(s.items)), nil
-}
-
-func (s *Set) M__bool__() (Object, error) {
-	return NewBool(len(s.items) > 0), nil
-}
-
-func (s *Set) M__repr__() (Object, error) {
-	var out bytes.Buffer
-	out.WriteRune('{')
-	spacer := false
-	for item := range s.items {
-		if spacer {
-			out.WriteString(", ")
+		if err := s.Add(item); err != nil {
+			return err
 		}
-		str, err := ReprAsString(item)
-		if err != nil {
-			return nil, err
-		}
-		out.WriteString(str)
-		spacer = true
 	}
-	out.WriteRune('}')
-	return String(out.String()), nil
+	return nil
 }
 
-func (s *Set) M__iter__() (Object, error) {
-	items := make(Tuple, 0, len(s.items))
-	for item := range s.items {
-		items = append(items, item)
+func (s *Set) M__len__() (Object, error)  { return Int(s.dict.Len()), nil }
+func (s *Set) M__bool__() (Object, error) { return NewBool(s.dict.Len() > 0), nil }
+func (s *Set) M__repr__() (Object, error) { return containerRepr(s) }
+
+func (s *FrozenSet) M__repr__() (Object, error) { return containerRepr(s) }
+
+func (s *Set) M__iter__() (Object, error) { return NewIterator(Tuple(s.dict.Keys())), nil }
+
+func (s *Set) M__contains__(item Object) (Object, error) { return mappingContains(s.dict, item) }
+
+func (s *Set) operator(other Object, fn func(a, b *Set) Object) (Object, error) {
+	switch b := other.(type) {
+	case *Set:
+		return fn(s, b), nil
+	case *FrozenSet:
+		return fn(s, &b.Set), nil
 	}
-	return NewIterator(items), nil
+	return NotImplemented, nil
 }
 
 func (s *Set) M__and__(other Object) (Object, error) {
-	ret := NewSet()
-	b, ok := other.(*Set)
-	if !ok {
-		return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for &: '%s' and '%s'", s.Type().Name, other.Type().Name)
-	}
-	for i := range b.items {
-		if _, ok := s.items[i]; ok {
-			ret.items[i] = SetValue{}
-		}
-	}
-	return ret, nil
+	return s.operator(other, func(a, b *Set) Object { return a.and(b) })
 }
 
 func (s *Set) M__or__(other Object) (Object, error) {
-	ret := NewSet()
-	b, ok := other.(*Set)
-	if !ok {
-		return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for &: '%s' and '%s'", s.Type().Name, other.Type().Name)
-	}
-	for j := range s.items {
-		ret.items[j] = SetValue{}
-	}
-	for i := range b.items {
-		if _, ok := s.items[i]; !ok {
-			ret.items[i] = SetValue{}
-		}
-	}
-	return ret, nil
+	return s.operator(other, func(a, b *Set) Object { return a.or(b) })
 }
 
 func (s *Set) M__sub__(other Object) (Object, error) {
-	ret := NewSet()
-	b, ok := other.(*Set)
-	if !ok {
-		return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for &: '%s' and '%s'", s.Type().Name, other.Type().Name)
-	}
-	for j := range s.items {
-		ret.items[j] = SetValue{}
-	}
-	for i := range b.items {
-		if _, ok := s.items[i]; ok {
-			delete(ret.items, i)
-		}
-	}
-	return ret, nil
+	return s.operator(other, func(a, b *Set) Object { return a.sub(b) })
 }
 
 func (s *Set) M__xor__(other Object) (Object, error) {
-	ret := NewSet()
-	b, ok := other.(*Set)
-	if !ok {
-		return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for &: '%s' and '%s'", s.Type().Name, other.Type().Name)
+	return s.operator(other, func(a, b *Set) Object { return a.xor(b) })
+}
+
+func (s *Set) M__le__(other Object) (Object, error) {
+	return s.operator(other, func(a, b *Set) Object { return NewBool(a.within(b)) })
+}
+
+func (s *Set) M__ge__(other Object) (Object, error) {
+	return s.operator(other, func(a, b *Set) Object { return NewBool(b.within(a)) })
+}
+
+func (s *Set) M__lt__(other Object) (Object, error) {
+	return s.operator(other, func(a, b *Set) Object { return NewBool(a.within(b) && a.dict.Len() < b.dict.Len()) })
+}
+
+func (s *Set) M__gt__(other Object) (Object, error) {
+	return s.operator(other, func(a, b *Set) Object { return NewBool(b.within(a) && b.dict.Len() < a.dict.Len()) })
+}
+
+func (s *Set) M__eq__(other Object) (Object, error) {
+	switch other.(type) {
+	case *Set, *FrozenSet:
+		return s.operator(other, func(a, b *Set) Object { return NewBool(a.dict.Len() == b.dict.Len() && a.within(b)) })
 	}
-	for j := range s.items {
-		ret.items[j] = SetValue{}
+	return NotImplemented, nil
+}
+
+func (s *Set) M__ne__(other Object) (Object, error) {
+	res, err := s.M__eq__(other)
+	if err != nil || res == NotImplemented {
+		return res, err
 	}
-	for i := range b.items {
-		_, ok := s.items[i]
-		if ok {
-			delete(ret.items, i)
-		} else {
-			ret.items[i] = SetValue{}
-		}
-	}
-	return ret, nil
+	return NewBool(res == False), nil
 }
 
 // Check interface is satisfied
-var _ I__len__ = (*Set)(nil)
-var _ I__bool__ = (*Set)(nil)
-var _ I__iter__ = (*Set)(nil)
-
-// var _ richComparison = (*Set)(nil)
-
-func (a *Set) M__eq__(other Object) (Object, error) {
-	b, ok := other.(*Set)
-	if !ok {
-		return NotImplemented, nil
-	}
-	if len(a.items) != len(b.items) {
-		return False, nil
-	}
-	// FIXME nasty O(n**2) algorithm, waiting for proper hashing!
-	for i := range a.items {
-		for j := range b.items {
-			eq, err := Eq(i, j)
-			if err != nil {
-				return nil, err
-			}
-			if eq == True {
-				goto found
-			}
-		}
-		return False, nil
-	found:
-	}
-	return True, nil
-}
-
-func (a *Set) M__ne__(other Object) (Object, error) {
-	eq, err := a.M__eq__(other)
-	if err != nil {
-		return nil, err
-	}
-	if eq == NotImplemented {
-		return eq, nil
-	}
-	if eq == True {
-		return False, nil
-	}
-	return True, nil
-}
+var (
+	_ I__len__       = (*Set)(nil)
+	_ I__bool__      = (*Set)(nil)
+	_ I__iter__      = (*Set)(nil)
+	_ I__contains__  = (*Set)(nil)
+	_ richComparison = (*Set)(nil)
+)

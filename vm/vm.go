@@ -43,4 +43,6 @@ type Vm struct {
 	exc py.ExceptionInfo
 	// VM access to state / modules
 	context py.Context
+	// Limits of the context, or nil
+	limits *py.Limits
 }

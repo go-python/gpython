@@ -8,6 +8,7 @@ package py
 type Zip struct {
 	itTuple Tuple
 	size    int
+	depth   int
 }
 
 // // A python ZipIterator iterator
@@ -41,7 +42,11 @@ func ZipTypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 		itTuple[i] = iter
 	}
 
-	return &Zip{itTuple: itTuple, size: tupleSize}, nil
+	depth, err := iterDepth(itTuple...)
+	if err != nil {
+		return nil, err
+	}
+	return &Zip{itTuple: itTuple, size: tupleSize, depth: depth}, nil
 }
 
 // Zip iterator

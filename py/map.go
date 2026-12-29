@@ -6,11 +6,14 @@ package py
 
 // A python Map object
 type Map struct {
-	iters Tuple
-	fun   Object
+	limits *Limits // or nil
+	count  int
+	iters  Tuple
+	fun    Object
+	depth  int
 }
 
-var MapType = NewTypeX("filter", `map(func, *iterables) --> map object
+var MapType = NewTypeX("map", `map(func, *iterables) --> map object
 
 Make an iterator that computes the function using arguments from
 each of the iterables.  Stops when the shortest iterable is exhausted.`,
@@ -18,7 +21,7 @@ each of the iterables.  Stops when the shortest iterable is exhausted.`,
 
 // Type of this object
 func (m *Map) Type() *Type {
-	return FilterType
+	return MapType
 }
 
 // MapType
@@ -34,7 +37,11 @@ func MapTypeNew(metatype *Type, args Tuple, kwargs StringDict) (res Object, err 
 			return nil, err
 		}
 	}
-	return &Map{iters: iters, fun: args[0]}, nil
+	depth, err := iterDepth(iters...)
+	if err != nil {
+		return nil, err
+	}
+	return &Map{iters: iters, fun: args[0], depth: depth}, nil
 }
 
 func (m *Map) M__iter__() (Object, error) {
@@ -42,6 +49,9 @@ func (m *Map) M__iter__() (Object, error) {
 }
 
 func (m *Map) M__next__() (Object, error) {
+	if err := m.limits.nextItem(&m.count); err != nil {
+		return nil, err
+	}
 	numargs := len(m.iters)
 	argtuple := make(Tuple, numargs)
 
@@ -51,6 +61,9 @@ func (m *Map) M__next__() (Object, error) {
 			return nil, err
 		}
 		argtuple[i] = val
+	}
+	if err := m.limits.Call(m.fun, argtuple, nil); err != nil {
+		return nil, err
 	}
 	return Call(m.fun, argtuple, nil)
 }

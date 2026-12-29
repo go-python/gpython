@@ -8,6 +8,7 @@ package stdlib
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -39,6 +40,7 @@ func init() {
 type context struct {
 	store     *py.ModuleStore
 	opts      py.ContextOpts
+	limits    *py.Limits
 	closeOnce sync.Once
 	closing   bool
 	closed    bool
@@ -52,6 +54,7 @@ type context struct {
 func NewContext(opts py.ContextOpts) py.Context {
 	ctx := &context{
 		opts:    opts,
+		limits:  py.NewLimits(opts),
 		done:    make(chan struct{}),
 		closing: false,
 		closed:  false,
@@ -59,13 +62,60 @@ func NewContext(opts py.ContextOpts) py.Context {
 
 	ctx.store = py.NewModuleStore()
 
-	py.Import(ctx, "builtins", "sys")
+	for _, name := range []string{"builtins", "sys"} {
+		if _, err := ctx.ModuleInit(py.GetModuleImpl(name)); err != nil {
+			panic(err)
+		}
+	}
 
 	sys_mod := ctx.Store().MustGetModule("sys")
 	sys_mod.Globals["argv"] = py.NewListFromStrings(opts.SysArgs)
 	sys_mod.Globals["path"] = py.NewListFromStrings(opts.SysPaths)
 
+	if opts.Restricted {
+		if opts.Stdout == nil {
+			opts.Stdout = io.Discard
+		}
+		if opts.Stderr == nil {
+			opts.Stderr = io.Discard
+		}
+		for _, name := range []string{"open", "input"} {
+			delete(ctx.store.Builtins.Globals, name)
+		}
+		for _, name := range []string{"stdin", "__stdin__", "executable"} {
+			delete(sys_mod.Globals, name)
+		}
+	}
+	if opts.Stdout != nil {
+		stdout := py.NewWriter(opts.Stdout)
+		sys_mod.Globals["stdout"] = stdout
+		sys_mod.Globals["__stdout__"] = stdout
+	}
+	if opts.Stderr != nil {
+		stderr := py.NewWriter(opts.Stderr)
+		sys_mod.Globals["stderr"] = stderr
+		sys_mod.Globals["__stderr__"] = stderr
+	}
+
 	return ctx
+}
+
+// Limits implements py.Limiter
+func (ctx *context) Limits() *py.Limits {
+	return ctx.limits
+}
+
+// CheckImport implements py.ImportChecker
+func (ctx *context) CheckImport(name string) error {
+	if !ctx.opts.Restricted {
+		return nil
+	}
+	for _, module := range ctx.opts.Modules {
+		if module == name && py.GetModuleImpl(name) != nil {
+			return nil
+		}
+	}
+	return py.ExceptionNewf(py.ImportError, "No module named '%s'", name)
 }
 
 // ModuleInit digests a ModuleImpl, compiling and marshalling as needed, creating a new Module instance in this Context.
@@ -131,6 +181,9 @@ func moduleCode(impl *py.ModuleImpl) (*py.Code, error) {
 
 // See interface py.Context defined in py/run.go
 func (ctx *context) ResolveAndCompile(pathname string, opts py.CompileOpts) (py.CompileOut, error) {
+	if ctx.opts.Restricted {
+		return py.CompileOut{}, py.ExceptionNewf(py.PermissionError, "files can not be used")
+	}
 	err := ctx.pushBusy()
 	defer ctx.popBusy()
 	if err != nil {

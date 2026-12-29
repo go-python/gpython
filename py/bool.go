@@ -110,3 +110,14 @@ var _ I__str__ = Bool(false)
 var _ I__repr__ = Bool(false)
 var _ I__eq__ = Bool(false)
 var _ I__ne__ = Bool(false)
+
+func init() {
+	BoolType.New = func(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
+		var value Object = False
+		if err := UnpackTuple(args, kwargs, "bool", 0, 1, &value); err != nil {
+			return nil, err
+		}
+		res, err := ObjectIsTrue(value)
+		return NewBool(res), err
+	}
+}

@@ -4,6 +4,11 @@
 
 package py
 
+import (
+	"context"
+	"io"
+)
+
 type CompileMode string
 
 const (
@@ -85,6 +90,29 @@ var DefaultAuxSysPaths = []string{
 type ContextOpts struct {
 	SysArgs  []string // sys.argv initializer
 	SysPaths []string // sys.path initializer
+
+	// GoContext stops the running code when it is done. A script can not catch this,
+	// the error of the GoContext is returned. If nil, code is not stopped.
+	GoContext context.Context
+
+	// MaxAlloc limits how many bytes the strings, lists and large ints of a script can
+	// take, counting everything that is made. If 0, there is no limit. It is an estimate
+	// that stops mistakes: use a separate process with a memory limit for code that means harm.
+	MaxAlloc int64
+
+	// MaxDepth is how deep calls can be nested. If 0, DefaultMaxDepth is used.
+	MaxDepth int
+
+	// Restricted removes access to files, the system and standard input. There is no
+	// open() and input(), and only the modules in Modules can be imported.
+	Restricted bool
+
+	// Modules are the names of the registered modules that can be imported when Restricted is set.
+	Modules []string
+
+	// Stdout and Stderr are what print() and sys.stderr write to. If nil, the ones of the
+	// process are used, or nothing when Restricted is set.
+	Stdout, Stderr io.Writer
 }
 
 var (

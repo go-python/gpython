@@ -11,6 +11,7 @@ package py
 
 import (
 	"fmt"
+	"runtime"
 )
 
 // Types for methods
@@ -72,6 +73,10 @@ type Method struct {
 	method interface{}
 	// Parent module of this method
 	Module *Module
+	// The object that method belongs to, for a method of Go such as M__add__
+	self Object
+	// Whether the first argument is the object, for a method of a type such as str.lower
+	unbound bool
 }
 
 // Internal method types implemented within eval.go
@@ -85,6 +90,7 @@ const (
 	InternalMethodEval
 	InternalMethodExec
 	InternalMethodVars
+	InternalMethodSuper
 )
 
 var MethodType = NewType("method", "method object")
@@ -132,8 +138,22 @@ func (m *Method) Internal() InternalMethod {
 	return InternalMethodNone
 }
 
+// wrongType changes the panic of a Go function that gets a value of a type it does
+// not expect, as in str.lower(5), into a TypeError.
+func (m *Method) wrongType(err *error) {
+	r := recover()
+	if r == nil {
+		return
+	}
+	if _, ok := r.(*runtime.TypeAssertionError); !ok {
+		panic(r)
+	}
+	*err = ExceptionNewf(TypeError, "%s() got a value of the wrong type", m.Name)
+}
+
 // Call the method with the given arguments
-func (m *Method) Call(self Object, args Tuple) (Object, error) {
+func (m *Method) Call(self Object, args Tuple) (res Object, err error) {
+	defer m.wrongType(&err)
 	switch f := m.method.(type) {
 	case func(self Object, args Tuple) (Object, error):
 		return f(self, args)
@@ -154,10 +174,11 @@ func (m *Method) Call(self Object, args Tuple) (Object, error) {
 }
 
 // Call the method with the given arguments
-func (m *Method) CallWithKeywords(self Object, args Tuple, kwargs StringDict) (Object, error) {
+func (m *Method) CallWithKeywords(self Object, args Tuple, kwargs StringDict) (res Object, err error) {
 	if len(kwargs) == 0 {
 		return m.Call(self, args)
 	}
+	defer m.wrongType(&err)
 	switch f := m.method.(type) {
 	case func(self Object, args Tuple, kwargs StringDict) (Object, error):
 		return f(self, args, kwargs)
@@ -173,9 +194,10 @@ func (m *Method) CallWithKeywords(self Object, args Tuple, kwargs StringDict) (O
 //
 // This needs to convert the methods into internally callable python
 // methods
-func newBoundMethod(name string, fn interface{}) (Object, error) {
+func newBoundMethod(self Object, name string, fn interface{}) (Object, error) {
 	m := &Method{
 		Name: name,
+		self: self,
 	}
 	switch f := fn.(type) {
 	case func(args Tuple) (Object, error):
@@ -240,6 +262,12 @@ func newBoundMethod(name string, fn interface{}) (Object, error) {
 // Call a method
 func (m *Method) M__call__(args Tuple, kwargs StringDict) (Object, error) {
 	self := Object(m.Module)
+	if m.unbound {
+		if len(args) == 0 {
+			return nil, ExceptionNewf(TypeError, "descriptor '%s' needs an argument", m.Name)
+		}
+		self, args = args[0], args[1:]
+	}
 	if kwargs != nil {
 		return m.CallWithKeywords(self, args, kwargs)
 	}
@@ -251,7 +279,9 @@ func (m *Method) M__get__(instance, owner Object) (Object, error) {
 	if instance != None {
 		return NewBoundMethod(instance, m), nil
 	}
-	return m, nil
+	unbound := *m
+	unbound.unbound = true
+	return &unbound, nil
 }
 
 // FIXME this should be the default?

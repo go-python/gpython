@@ -4,13 +4,33 @@
 
 package ast
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/go-python/gpython/py"
+)
+
+// maxDepth is the number of levels code can have. Much more would exhaust the stack.
+const maxDepth = 3000
+
+// CheckDepth panics with an exception when the code has too many levels, such as a
+// thousand brackets in each other.
+func CheckDepth(ast Ast) {
+	walkAst(ast, func(Ast) bool { return true }, 0)
+}
 
 // Walk calls Visit on every node in the ast.  The parent is visited
 // first, then the children
 //
 // Visit returns true to continue the walk
 func Walk(ast Ast, Visit func(Ast) bool) {
+	walkAst(ast, Visit, 0)
+}
+
+func walkAst(ast Ast, Visit func(Ast) bool, depth int) {
+	if depth > maxDepth {
+		panic(py.ExceptionNewf(py.RecursionError, "the code has too many levels"))
+	}
 	if ast == nil {
 		return
 	}
@@ -20,7 +40,7 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 
 	// walk a single ast
 	walk := func(ast Ast) {
-		Walk(ast, Visit)
+		walkAst(ast, Visit, depth+1)
 	}
 
 	// walkStmts walks all the statements in the slice passed in

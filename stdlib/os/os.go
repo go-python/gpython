@@ -88,8 +88,19 @@ func init() {
 	})
 }
 
+// environ is a dict that only has strings for keys.
+type environ struct{ py.StringDict }
+
+// Get implements py.Mapping
+func (e *environ) Get(key py.Object) (py.Object, bool, error) {
+	if _, ok := key.(py.String); !ok {
+		return nil, false, py.ExceptionNewf(py.TypeError, "str expected, not %s", key.Type().Name)
+	}
+	return e.StringDict.Get(key)
+}
+
 // getEnvVariables returns the dictionary of environment variables.
-func getEnvVariables() py.StringDict {
+func getEnvVariables() *environ {
 	vs := os.Environ()
 	dict := py.NewStringDictSized(len(vs))
 	for _, evar := range vs {
@@ -97,7 +108,7 @@ func getEnvVariables() py.StringDict {
 		dict.M__setitem__(py.String(key_value[0]), py.String(key_value[1]))
 	}
 
-	return dict
+	return &environ{dict}
 }
 
 const closefd_doc = `Close a file descriptor`

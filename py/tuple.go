@@ -6,8 +6,6 @@
 
 package py
 
-import "bytes"
-
 var TupleType = ObjectType.NewType("tuple", "tuple() -> empty tuple\ntuple(iterable) -> tuple initialized from iterable's items\n\nIf the argument is a tuple, the return value is the same object.", TupleNew, nil)
 
 type Tuple []Object
@@ -44,31 +42,12 @@ func (t Tuple) Reverse() {
 	}
 }
 
-// output the tuple to out, using fn to transform the tuple to out
-// start and end brackets
-func (t Tuple) repr(start, end string) (Object, error) {
-	var out bytes.Buffer
-	out.WriteString(start)
-	for i, obj := range t {
-		if i != 0 {
-			out.WriteString(", ")
-		}
-		str, err := ReprAsString(obj)
-		if err != nil {
-			return nil, err
-		}
-		out.WriteString(str)
-	}
-	out.WriteString(end)
-	return String(out.String()), nil
-}
-
 func (t Tuple) M__str__() (Object, error) {
 	return t.M__repr__()
 }
 
 func (t Tuple) M__repr__() (Object, error) {
-	return t.repr("(", ")")
+	return containerRepr(t)
 }
 
 func (t Tuple) M__len__() (Object, error) {
@@ -110,7 +89,7 @@ func (a Tuple) M__add__(other Object) (Object, error) {
 	if b, ok := other.(Tuple); ok {
 		newTuple := make(Tuple, len(a)+len(b))
 		copy(newTuple, a)
-		copy(newTuple[len(b):], b)
+		copy(newTuple[len(a):], b)
 		return newTuple, nil
 	}
 
@@ -152,24 +131,49 @@ func (a Tuple) M__imul__(other Object) (Object, error) {
 	return a.M__mul__(other)
 }
 
+func (a Tuple) M__lt__(other Object) (Object, error) {
+	b, ok := other.(Tuple)
+	if !ok {
+		return NotImplemented, nil
+	}
+	order, err := itemsCompare(a, b)
+	return NewBool(order < 0), err
+}
+
+func (a Tuple) M__le__(other Object) (Object, error) {
+	b, ok := other.(Tuple)
+	if !ok {
+		return NotImplemented, nil
+	}
+	order, err := itemsCompare(a, b)
+	return NewBool(order <= 0), err
+}
+
+func (a Tuple) M__gt__(other Object) (Object, error) {
+	b, ok := other.(Tuple)
+	if !ok {
+		return NotImplemented, nil
+	}
+	order, err := itemsCompare(a, b)
+	return NewBool(order > 0), err
+}
+
+func (a Tuple) M__ge__(other Object) (Object, error) {
+	b, ok := other.(Tuple)
+	if !ok {
+		return NotImplemented, nil
+	}
+	order, err := itemsCompare(a, b)
+	return NewBool(order >= 0), err
+}
+
 func (a Tuple) M__eq__(other Object) (Object, error) {
 	b, ok := other.(Tuple)
 	if !ok {
 		return NotImplemented, nil
 	}
-	if len(a) != len(b) {
-		return False, nil
-	}
-	for i := range a {
-		eq, err := Eq(a[i], b[i])
-		if err != nil {
-			return nil, err
-		}
-		if eq == False {
-			return False, nil
-		}
-	}
-	return True, nil
+	equal, err := new(comparison).items(a, b)
+	return NewBool(equal), err
 }
 
 func (a Tuple) M__ne__(other Object) (Object, error) {
@@ -177,19 +181,8 @@ func (a Tuple) M__ne__(other Object) (Object, error) {
 	if !ok {
 		return NotImplemented, nil
 	}
-	if len(a) != len(b) {
-		return True, nil
-	}
-	for i := range a {
-		eq, err := Eq(a[i], b[i])
-		if err != nil {
-			return nil, err
-		}
-		if eq == False {
-			return True, nil
-		}
-	}
-	return False, nil
+	equal, err := new(comparison).items(a, b)
+	return NewBool(!equal), err
 }
 
 // Check interface is satisfied
@@ -203,4 +196,4 @@ var _ I__getitem__ = Tuple(nil)
 var _ I__eq__ = Tuple(nil)
 var _ I__ne__ = Tuple(nil)
 
-// var _ richComparison = Tuple(nil)
+var _ richComparison = Tuple(nil)

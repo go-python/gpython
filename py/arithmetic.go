@@ -1,7 +1,3 @@
-// Copyright 2018 The go-python Authors.  All rights reserved.
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
-
 // Automatically generated - DO NOT EDIT
 // Regenerate with: go generate
 
@@ -22,6 +18,10 @@ func Neg(a Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall0(a, "__neg__"); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for -: '%s'", a.Type().Name)
@@ -39,6 +39,10 @@ func Pos(a Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall0(a, "__pos__"); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 
@@ -58,6 +62,10 @@ func Abs(a Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall0(a, "__abs__"); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for abs: '%s'", a.Type().Name)
@@ -75,6 +83,10 @@ func Invert(a Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall0(a, "__invert__"); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 
@@ -98,6 +110,10 @@ func MakeComplex(a Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall0(a, "__complex__"); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for complex: '%s'", a.Type().Name)
@@ -119,6 +135,10 @@ func MakeInt(a Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall0(a, "__int__"); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 
@@ -142,6 +162,10 @@ func MakeFloat(a Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall0(a, "__float__"); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for float: '%s'", a.Type().Name)
@@ -160,6 +184,10 @@ func Add(a, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__add__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Now using b to radd if different in type to a
@@ -172,6 +200,8 @@ func Add(a, b Object) (Object, error) {
 			if res != NotImplemented {
 				return res, nil
 			}
+		} else if res, ok, err := TypeCall1(b, "__radd__", a); ok && (err != nil || res != NotImplemented) {
+			return res, err
 		}
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for +: '%s' and '%s'", a.Type().Name, b.Type().Name)
@@ -186,6 +216,10 @@ func IAdd(a, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(a, "__iadd__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 	return Add(a, b)
@@ -204,6 +238,10 @@ func Sub(a, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__sub__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Now using b to rsub if different in type to a
@@ -216,6 +254,8 @@ func Sub(a, b Object) (Object, error) {
 			if res != NotImplemented {
 				return res, nil
 			}
+		} else if res, ok, err := TypeCall1(b, "__rsub__", a); ok && (err != nil || res != NotImplemented) {
+			return res, err
 		}
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for -: '%s' and '%s'", a.Type().Name, b.Type().Name)
@@ -230,6 +270,10 @@ func ISub(a, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(a, "__isub__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 	return Sub(a, b)
@@ -248,6 +292,10 @@ func Mul(a, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__mul__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Now using b to rmul if different in type to a
@@ -260,6 +308,8 @@ func Mul(a, b Object) (Object, error) {
 			if res != NotImplemented {
 				return res, nil
 			}
+		} else if res, ok, err := TypeCall1(b, "__rmul__", a); ok && (err != nil || res != NotImplemented) {
+			return res, err
 		}
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for *: '%s' and '%s'", a.Type().Name, b.Type().Name)
@@ -274,6 +324,10 @@ func IMul(a, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(a, "__imul__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 	return Mul(a, b)
@@ -292,6 +346,10 @@ func TrueDiv(a, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__truediv__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Now using b to rtruediv if different in type to a
@@ -304,6 +362,8 @@ func TrueDiv(a, b Object) (Object, error) {
 			if res != NotImplemented {
 				return res, nil
 			}
+		} else if res, ok, err := TypeCall1(b, "__rtruediv__", a); ok && (err != nil || res != NotImplemented) {
+			return res, err
 		}
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for /: '%s' and '%s'", a.Type().Name, b.Type().Name)
@@ -318,6 +378,10 @@ func ITrueDiv(a, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(a, "__itruediv__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 	return TrueDiv(a, b)
@@ -336,6 +400,10 @@ func FloorDiv(a, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__floordiv__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Now using b to rfloordiv if different in type to a
@@ -348,6 +416,8 @@ func FloorDiv(a, b Object) (Object, error) {
 			if res != NotImplemented {
 				return res, nil
 			}
+		} else if res, ok, err := TypeCall1(b, "__rfloordiv__", a); ok && (err != nil || res != NotImplemented) {
+			return res, err
 		}
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for //: '%s' and '%s'", a.Type().Name, b.Type().Name)
@@ -362,6 +432,10 @@ func IFloorDiv(a, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(a, "__ifloordiv__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 	return FloorDiv(a, b)
@@ -380,6 +454,10 @@ func Mod(a, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__mod__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Now using b to rmod if different in type to a
@@ -392,6 +470,8 @@ func Mod(a, b Object) (Object, error) {
 			if res != NotImplemented {
 				return res, nil
 			}
+		} else if res, ok, err := TypeCall1(b, "__rmod__", a); ok && (err != nil || res != NotImplemented) {
+			return res, err
 		}
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for %%: '%s' and '%s'", a.Type().Name, b.Type().Name)
@@ -406,6 +486,10 @@ func IMod(a, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(a, "__imod__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 	return Mod(a, b)
@@ -454,6 +538,10 @@ func Lshift(a, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__lshift__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Now using b to rlshift if different in type to a
@@ -466,6 +554,8 @@ func Lshift(a, b Object) (Object, error) {
 			if res != NotImplemented {
 				return res, nil
 			}
+		} else if res, ok, err := TypeCall1(b, "__rlshift__", a); ok && (err != nil || res != NotImplemented) {
+			return res, err
 		}
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for <<: '%s' and '%s'", a.Type().Name, b.Type().Name)
@@ -480,6 +570,10 @@ func ILshift(a, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(a, "__ilshift__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 	return Lshift(a, b)
@@ -498,6 +592,10 @@ func Rshift(a, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__rshift__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Now using b to rrshift if different in type to a
@@ -510,6 +608,8 @@ func Rshift(a, b Object) (Object, error) {
 			if res != NotImplemented {
 				return res, nil
 			}
+		} else if res, ok, err := TypeCall1(b, "__rrshift__", a); ok && (err != nil || res != NotImplemented) {
+			return res, err
 		}
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for >>: '%s' and '%s'", a.Type().Name, b.Type().Name)
@@ -524,6 +624,10 @@ func IRshift(a, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(a, "__irshift__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 	return Rshift(a, b)
@@ -542,6 +646,10 @@ func And(a, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__and__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Now using b to rand if different in type to a
@@ -554,6 +662,8 @@ func And(a, b Object) (Object, error) {
 			if res != NotImplemented {
 				return res, nil
 			}
+		} else if res, ok, err := TypeCall1(b, "__rand__", a); ok && (err != nil || res != NotImplemented) {
+			return res, err
 		}
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for &: '%s' and '%s'", a.Type().Name, b.Type().Name)
@@ -568,6 +678,10 @@ func IAnd(a, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(a, "__iand__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 	return And(a, b)
@@ -586,6 +700,10 @@ func Xor(a, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__xor__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Now using b to rxor if different in type to a
@@ -598,6 +716,8 @@ func Xor(a, b Object) (Object, error) {
 			if res != NotImplemented {
 				return res, nil
 			}
+		} else if res, ok, err := TypeCall1(b, "__rxor__", a); ok && (err != nil || res != NotImplemented) {
+			return res, err
 		}
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for ^: '%s' and '%s'", a.Type().Name, b.Type().Name)
@@ -612,6 +732,10 @@ func IXor(a, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(a, "__ixor__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 	return Xor(a, b)
@@ -630,6 +754,10 @@ func Or(a, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__or__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Now using b to ror if different in type to a
@@ -642,6 +770,8 @@ func Or(a, b Object) (Object, error) {
 			if res != NotImplemented {
 				return res, nil
 			}
+		} else if res, ok, err := TypeCall1(b, "__ror__", a); ok && (err != nil || res != NotImplemented) {
+			return res, err
 		}
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for |: '%s' and '%s'", a.Type().Name, b.Type().Name)
@@ -656,6 +786,10 @@ func IOr(a, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(a, "__ior__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 	return Or(a, b)
@@ -676,6 +810,13 @@ func Pow(a, b, c Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if args := (Tuple{a, b, c}); true {
+		if c == None {
+			args = args[:2]
+		}
+		if res, ok, err := TypeCall(a, "__pow__", args, nil); ok && (err != nil || res != NotImplemented) {
+			return res, err
+		}
 	}
 
 	// Now using b to rpow if different in type to a
@@ -688,6 +829,8 @@ func Pow(a, b, c Object) (Object, error) {
 			if res != NotImplemented {
 				return res, nil
 			}
+		} else if res, ok, err := TypeCall1(b, "__rpow__", a); ok && (err != nil || res != NotImplemented) {
+			return res, err
 		}
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for ** or pow(): '%s' and '%s'", a.Type().Name, b.Type().Name)
@@ -702,6 +845,10 @@ func IPow(a, b, c Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(a, "__ipow__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 	return Pow(a, b, c)
@@ -720,6 +867,10 @@ func Gt(a Object, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__gt__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Try using b to lt with reversed parameters
@@ -730,6 +881,10 @@ func Gt(a Object, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(b, "__lt__", a); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 
@@ -749,6 +904,10 @@ func Ge(a Object, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__ge__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Try using b to le with reversed parameters
@@ -759,6 +918,10 @@ func Ge(a Object, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(b, "__le__", a); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 
@@ -778,6 +941,10 @@ func Lt(a Object, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__lt__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Try using b to gt with reversed parameters
@@ -788,6 +955,10 @@ func Lt(a Object, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(b, "__gt__", a); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 
@@ -807,6 +978,10 @@ func Le(a Object, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__le__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Try using b to ge with reversed parameters
@@ -817,6 +992,10 @@ func Le(a Object, b Object) (Object, error) {
 		}
 		if res != NotImplemented {
 			return res, nil
+		}
+	} else if res, ok, err := TypeCall1(b, "__ge__", a); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
 		}
 	}
 
@@ -836,6 +1015,10 @@ func Eq(a Object, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__eq__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Try using b to eq with reversed parameters
@@ -847,13 +1030,14 @@ func Eq(a Object, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(b, "__eq__", a); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
-	if a.Type() != b.Type() {
-		return False, nil
-	}
-
-	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for ==: '%s' and '%s'", a.Type().Name, b.Type().Name)
+	// Values without a comparison are only equal to themselves
+	return NewBool(isSame(a, b) != bool(False)), nil
 }
 
 // Ne two python objects returning a boolean result
@@ -869,6 +1053,10 @@ func Ne(a Object, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(a, "__ne__", b); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
 	// Try using b to ne with reversed parameters
@@ -880,11 +1068,12 @@ func Ne(a Object, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	} else if res, ok, err := TypeCall1(b, "__ne__", a); ok {
+		if err != nil || res != NotImplemented {
+			return res, err
+		}
 	}
 
-	if a.Type() != b.Type() {
-		return True, nil
-	}
-
-	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for !=: '%s' and '%s'", a.Type().Name, b.Type().Name)
+	// Values without a comparison are only equal to themselves
+	return NewBool(isSame(a, b) != bool(True)), nil
 }

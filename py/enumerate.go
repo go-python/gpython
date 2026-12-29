@@ -8,6 +8,7 @@ package py
 type Enumerate struct {
 	Iterable Object
 	Start    Int
+	depth    int
 }
 
 // A python Enumerate iterator
@@ -54,7 +55,11 @@ func EnumerateNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error)
 		return nil, err
 	}
 
-	return &Enumerate{Iterable: iter, Start: startIndex}, nil
+	depth, err := iterDepth(iter)
+	if err != nil {
+		return nil, err
+	}
+	return &Enumerate{Iterable: iter, Start: startIndex, depth: depth}, nil
 }
 
 // Enumerate iterator
