@@ -36,7 +36,7 @@ func init() {
 		py.MustNewMethod("chr", builtin_chr, 0, chr_doc),
 		py.MustNewMethod("compile", builtin_compile, 0, compile_doc),
 		py.MustNewMethod("delattr", builtin_delattr, 0, delattr_doc),
-		// py.MustNewMethod("dir", builtin_dir, 0, dir_doc),
+		py.MustNewMethod("dir", py.InternalMethodDir, 0, "dir([object]) -> the names of the attributes of object, or of the variables here"),
 		py.MustNewMethod("divmod", builtin_divmod, 0, divmod_doc),
 		py.MustNewMethod("eval", py.InternalMethodEval, 0, eval_doc),
 		py.MustNewMethod("exec", py.InternalMethodExec, 0, exec_doc),
@@ -45,9 +45,9 @@ func init() {
 		py.MustNewMethod("getattr", builtin_getattr, 0, getattr_doc),
 		py.MustNewMethod("globals", py.InternalMethodGlobals, 0, globals_doc),
 		py.MustNewMethod("hasattr", builtin_hasattr, 0, hasattr_doc),
-		// py.MustNewMethod("hash", builtin_hash, 0, hash_doc),
+		py.MustNewMethod("hash", builtin_hash, 0, "hash(object) -> an int that is the same for values that are equal"),
 		py.MustNewMethod("hex", builtin_hex, 0, hex_doc),
-		// py.MustNewMethod("id", builtin_id, 0, id_doc),
+		py.MustNewMethod("id", builtin_id, 0, "id(object) -> an int that no other existing object has"),
 		py.MustNewMethod("input", builtin_input, 0, input_doc),
 		py.MustNewMethod("isinstance", builtin_isinstance, 0, isinstance_doc),
 		py.MustNewMethod("issubclass", builtin_issubclass, 0, "issubclass(class, class_or_tuple) -> bool"),
@@ -1429,4 +1429,16 @@ func builtin_sorted(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Obj
 		return nil, err
 	}
 	return l, nil
+}
+
+func builtin_hash(self py.Object, value py.Object) (py.Object, error) {
+	hash, err := py.Hash(value)
+	if err != nil {
+		return nil, err
+	}
+	return py.Int(hash), nil
+}
+
+func builtin_id(self py.Object, value py.Object) (py.Object, error) {
+	return py.Int(py.ID(value)), nil
 }

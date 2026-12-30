@@ -135,6 +135,14 @@ func walkAst(ast Ast, Visit func(Ast) bool, depth int) {
 		walkExprs(node.Targets)
 		walk(node.Value)
 
+	case *AnnAssign:
+		// Target     Expr
+		// Annotation Expr
+		// Value      Expr
+		walk(node.Target)
+		walk(node.Annotation)
+		walk(node.Value)
+
 	case *AugAssign:
 		// Target Expr
 		// Op     OperatorNumber
@@ -356,6 +364,14 @@ func walkAst(ast Ast, Visit func(Ast) bool, depth int) {
 		// Ctx   ExprContext
 		walk(node.Value)
 		walk(node.Slice)
+
+	case *NamedExpr:
+		// Target *Name
+		// Value  Expr
+		if node.Target != nil {
+			walk(node.Target)
+		}
+		walk(node.Value)
 
 	case *Starred:
 		// Value Expr

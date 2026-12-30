@@ -214,6 +214,29 @@ func DelItem(self Object, key Object) (Object, error) {
 	return nil, ExceptionNewf(TypeError, "'%s' object does not support item deletion", self.Type().Name)
 }
 
+// readAttr reads a value that is found in a class: it calls the __get__ of a descriptor,
+// which makes bound methods, reads properties etc.
+func readAttr(value, instance, owner Object) (Object, error) {
+	if I, ok := value.(I__get__); ok {
+		return I.M__get__(instance, owner)
+	}
+	if classOf(value) != nil {
+		if res, ok, err := TypeCall2(value, "__get__", instance, owner); ok {
+			return res, err
+		}
+	}
+	return value, nil
+}
+
+// isDataDescriptor reports whether a value of a class goes before the attributes of an instance.
+func isDataDescriptor(value Object) bool {
+	if _, ok := value.(I__set__); ok {
+		return true
+	}
+	class := classOf(value)
+	return class != nil && (class.Lookup("__set__") != nil || class.Lookup("__delete__") != nil)
+}
+
 // GetAttrString - returns the result or an err to be raised if not found
 //
 // If not found err will be an AttributeError
@@ -229,11 +252,8 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 	if class, ok := self.(*Type); ok && !class.IsInstance() {
 		res = class.Lookup(key)
 		meta := class.Type().NativeGetAttrOrNil(key)
-		if _, ok := meta.(I__set__); res != nil && !ok {
-			if I, ok := res.(I__get__); ok {
-				return I.M__get__(None, class)
-			}
-			return res, nil
+		if res != nil && (meta == nil || !isDataDescriptor(meta)) {
+			return readAttr(res, None, class)
 		}
 		if key == "__name__" && meta == nil {
 			return String(class.Name), nil
@@ -252,6 +272,27 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 		}
 	}
 
+	if key == "__dict__" {
+		switch x := self.(type) {
+		case *Type:
+			if x.IsInstance() {
+				return x.Dict, nil
+			}
+			return x.Dict.Copy(), nil // changing it does not change the class
+		case *Exception:
+			return x.GetDict(), nil
+		case *Module:
+			return x.Globals, nil
+		}
+	}
+
+	// A descriptor in the type that can be set goes before the instance dictionary
+	t := self.Type()
+	value := t.NativeGetAttrOrNil(key)
+	if value != nil && isDataDescriptor(value) {
+		return readAttr(value, self, t)
+	}
+
 	// Look in the instance dictionary if it exists
 	if I, ok := self.(IGetDict); ok {
 		dict := I.GetDict()
@@ -261,15 +302,9 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 		}
 	}
 
-	// Now look in type's dictionary etc
-	t := self.Type()
-	res = t.NativeGetAttrOrNil(key)
-	if res != nil {
-		// Call __get__ which creates bound methods, reads properties etc
-		if I, ok := res.(I__get__); ok {
-			res, err = I.M__get__(self, t)
-		}
-		return res, err
+	// Now use what is in type's dictionary etc
+	if value != nil {
+		return readAttr(value, self, t)
 	}
 
 	// And now only if not found call __getattr__
@@ -307,6 +342,11 @@ func SetAttrString(self Object, key string, value Object) (Object, error) {
 		// Call __set__ which writes properties etc
 		if I, ok := setter.(I__set__); ok {
 			return I.M__set__(self, value)
+		}
+		if classOf(setter) != nil {
+			if _, ok, err := TypeCall2(setter, "__set__", self, value); ok {
+				return None, err
+			}
 		}
 	}
 
@@ -355,6 +395,11 @@ func DeleteAttrString(self Object, key string) error {
 		if I, ok := deleter.(I__delete__); ok {
 			_, err := I.M__delete__(self)
 			return err
+		}
+		if classOf(deleter) != nil {
+			if _, ok, err := TypeCall1(deleter, "__delete__", self); ok {
+				return err
+			}
 		}
 	}
 

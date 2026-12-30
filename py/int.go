@@ -84,6 +84,23 @@ func IntNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	return MakeInt(xObj)
 }
 
+// withoutUnderscores removes the _ between the digits of a number. It returns false
+// when there is one in another place.
+func withoutUnderscores(s string) (string, bool) {
+	if !strings.Contains(s, "_") {
+		return s, true
+	}
+	digit := func(i int) bool {
+		return i >= 0 && i < len(s) && ('0' <= s[i] && s[i] <= '9' || 'a' <= s[i]|0x20 && s[i]|0x20 <= 'z')
+	}
+	for i := range s {
+		if s[i] == '_' && !(digit(i-1) && digit(i+1)) {
+			return s, false
+		}
+	}
+	return strings.ReplaceAll(s, "_", ""), true
+}
+
 // Create an Int (or BigInt) from the string passed in
 //
 // FIXME check this is 100% python compatible
@@ -137,6 +154,9 @@ func IntFromString(str string, base int) (Object, error) {
 	}
 	if convertBase == 0 {
 		convertBase = 10
+	}
+	if s, ok = withoutUnderscores(s); !ok {
+		goto error
 	}
 
 	// Detect leading zeros which Python doesn't allow using base 0
@@ -211,8 +231,8 @@ func (a Int) M__repr__() (Object, error) {
 
 // Errors
 var (
-	divisionByZero     = ExceptionNewf(ZeroDivisionError, "division by zero")
-	negativeShiftCount = ExceptionNewf(ValueError, "negative shift count")
+	divisionByZero     = NewSharedException(ZeroDivisionError, "division by zero")
+	negativeShiftCount = NewSharedException(ValueError, "negative shift count")
 )
 
 // Constructs a TypeError

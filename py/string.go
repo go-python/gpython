@@ -250,12 +250,24 @@ func StrNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 		encoding Object
 		errors   Object
 	)
-	// FIXME ignoring encoding and errors
 	err := ParseTupleAndKeywords(args, kwargs, "|OOO:str", []string{"bytes_or_buffer", "encoding", "errors"}, &sObj, &encoding, &errors)
 	if err != nil {
 		return nil, err
 	}
-	// FIXME ignoring encoding
+	if encoding != nil || errors != nil {
+		b, ok := sObj.(Bytes)
+		if !ok {
+			return nil, ExceptionNewf(TypeError, "decoding to str: need a bytes-like object, %s found", sObj.Type().Name)
+		}
+		values := StringDict{}
+		if encoding != nil {
+			values["encoding"] = encoding
+		}
+		if errors != nil {
+			values["errors"] = errors
+		}
+		return b.decode(nil, values)
+	}
 	// FIXME ignoring buffer protocol
 	return Str(sObj)
 }

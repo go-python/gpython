@@ -135,13 +135,13 @@ func setCtxs(yylex yyLexer, exprs []ast.Expr, ctx ast.ExprContext) {
 %type <stmts> simple_stmt stmt nl_or_stmt small_stmts stmts suite optional_else
 %type <stmt> compound_stmt small_stmt expr_stmt del_stmt pass_stmt flow_stmt import_stmt global_stmt nonlocal_stmt assert_stmt break_stmt continue_stmt return_stmt raise_stmt yield_stmt import_name import_from while_stmt if_stmt for_stmt try_stmt with_stmt funcdef classdef classdef_or_funcdef decorated
 %type <op> augassign
-%type <expr> expr_or_star_expr expr star_expr xor_expr and_expr shift_expr arith_expr term factor power trailer atom test_or_star_expr test not_test lambdef test_nocond lambdef_nocond or_test and_test comparison testlist testlist_star_expr yield_expr_or_testlist yield_expr yield_expr_or_testlist_star_expr dictorsetmaker sliceop except_clause optional_return_type decorator
-%type <exprs> exprlist testlistraw comp_if comp_iter expr_or_star_exprs test_or_star_exprs tests test_colon_tests trailers equals_yield_expr_or_testlist_star_expr decorators
+%type <expr> namedexpr_test namedexpr_or_star_expr expr_or_star_expr expr star_expr xor_expr and_expr shift_expr arith_expr term factor power trailer atom test_or_star_expr test not_test lambdef test_nocond lambdef_nocond or_test and_test comparison testlist testlist_star_expr yield_expr_or_testlist yield_expr yield_expr_or_testlist_star_expr dictorsetmaker sliceop except_clause optional_return_type decorator
+%type <exprs> exprlist comp_if comp_iter expr_or_star_exprs test_or_star_exprs namedexpr_or_star_exprs tests dict_item dict_items trailers equals_yield_expr_or_testlist_star_expr decorators
 %type <cmpop> comp_op
 %type <comma> optional_comma
 %type <comprehensions> comp_for
 %type <slice> subscript subscriptlist subscripts
-%type <call> argument arguments optional_arguments arguments2 arglist optional_arglist_call optional_arglist
+%type <call> argument arguments arglist optional_arglist_call optional_arglist
 %type <level> dot dots
 %type <str> dotted_name from_arg
 %type <identifiers> names
@@ -220,6 +220,7 @@ func setCtxs(yylex yyLexer, exprs []ast.Expr, ctx ast.ExprContext) {
 %token WHILE // while
 %token WITH // with
 %token YIELD // yield
+%token COLONEQ // :=
 
 %token '(' ')' '[' ']' ':' ',' ';' '+' '-' '*' '/' '|' '&' '<' '>' '=' '.' '%' '{' '}' '^' '~' '@'
 
@@ -428,10 +429,9 @@ tfpdeftests:
 	}
 |	tfpdeftests ',' tfpdeftest
 	{
+		// A name without a default has nil
 		$$ = append($$, $3)
-		if $<expr>3 != nil {
-			$<exprs>$ = append($<exprs>$, $<expr>3)
-		}
+		$<exprs>$ = append($<exprs>$, $<expr>3)
 	}
 
 tfpdeftests1:
@@ -449,6 +449,8 @@ tfpdeftests1:
 		$$ = append($$, $3)
 		if $<expr>3 != nil {
 			$<exprs>$ = append($<exprs>$, $<expr>3)
+		} else if len($<exprs>$) > 0 {
+			yylex.(*yyLex).SyntaxError("non-default argument follows default argument")
 		}
 	}
 
@@ -521,10 +523,9 @@ vfpdeftests:
 	}
 |	vfpdeftests ',' vfpdeftest
 	{
+		// A name without a default has nil
 		$$ = append($$, $3)
-		if $<expr>3 != nil {
-			$<exprs>$ = append($<exprs>$, $<expr>3)
-		}
+		$<exprs>$ = append($<exprs>$, $<expr>3)
 	}
 
 vfpdeftests1:
@@ -542,6 +543,8 @@ vfpdeftests1:
 		$$ = append($$, $3)
 		if $<expr>3 != nil {
 			$<exprs>$ = append($<exprs>$, $<expr>3)
+		} else if len($<exprs>$) > 0 {
+			yylex.(*yyLex).SyntaxError("non-default argument follows default argument")
 		}
 	}
 
@@ -690,6 +693,14 @@ expr_stmt:
 		targets = targets[:len(targets)-1]
 		setCtxs(yylex, targets, ast.Store)
 		$$ = &ast.Assign{StmtBase: ast.StmtBase{Pos: $<pos>$}, Targets: targets, Value: value}
+	}
+|	testlist_star_expr ':' test
+	{
+		$$ = annotated(yylex, $<pos>$, $1, $3, nil)
+	}
+|	testlist_star_expr ':' test '=' yield_expr_or_testlist_star_expr
+	{
+		$$ = annotated(yylex, $<pos>$, $1, $3, $5)
 	}
 |	testlist_star_expr
 	{
@@ -866,7 +877,7 @@ return_stmt:
 	{
 		$$ = &ast.Return{StmtBase: ast.StmtBase{Pos: $<pos>$}}
 	}
-|	RETURN testlist
+|	RETURN testlist_star_expr
 	{
 		$$ = &ast.Return{StmtBase: ast.StmtBase{Pos: $<pos>$}, Value: $2}
 	}
@@ -1100,7 +1111,7 @@ elifs:
 		$$ = nil
 		$<lastif>$ = nil
 	}
-|	elifs ELIF test ':' suite
+|	elifs ELIF namedexpr_test ':' suite
 	{
 		elifs := $$
 		newif := &ast.If{StmtBase: ast.StmtBase{Pos: $<pos>$}, Test: $3, Body: $5}
@@ -1122,7 +1133,7 @@ optional_else:
 	}
 
 if_stmt:
-	IF test ':' suite elifs optional_else
+	IF namedexpr_test ':' suite elifs optional_else
 	{
 		newif := &ast.If{StmtBase: ast.StmtBase{Pos: $<pos>$}, Test: $2, Body: $4}
 		$$ = newif
@@ -1143,15 +1154,15 @@ if_stmt:
 	}
 
 while_stmt:
-	WHILE test ':' suite optional_else
+	WHILE namedexpr_test ':' suite optional_else
 	{
 		$$ = &ast.While{StmtBase: ast.StmtBase{Pos: $<pos>$}, Test: $2, Body: $4, Orelse: $5}
 	}
 
 for_stmt:
-	FOR exprlist IN testlist ':' suite optional_else
+	FOR exprlist IN testlist_star_expr ':' suite optional_else
 	{
-		target := tupleOrExpr($<pos>$, $2, false)
+		target := tupleOrExpr($<pos>$, $2, $<comma>2)
 		setCtx(yylex, target, ast.Store)
 		$$ = &ast.For{StmtBase: ast.StmtBase{Pos: $<pos>$}, Target: target, Iter: $4, Body: $6, Orelse: $7}
 	}
@@ -1264,6 +1275,38 @@ test:
 |	lambdef
 	{
 		$$ = $1
+	}
+
+// The place of a := expression without parentheses
+namedexpr_test:
+	test
+	{
+		$$ = $1
+	}
+|	test COLONEQ test
+	{
+		$$ = namedExpr(yylex, $<pos>$, $1, $3)
+	}
+
+namedexpr_or_star_expr:
+	namedexpr_test
+	{
+		$$ = $1
+	}
+|	star_expr
+	{
+		$$ = $1
+	}
+
+namedexpr_or_star_exprs:
+	namedexpr_or_star_expr
+	{
+		$$ = nil
+		$$ = append($$, $1)
+	}
+|	namedexpr_or_star_exprs ',' namedexpr_or_star_expr
+	{
+		$$ = append($$, $3)
 	}
 
 test_nocond:
@@ -1555,11 +1598,12 @@ atom:
 	{
 		$$ = $2
 	}
-|	'(' test_or_star_expr comp_for ')'
+|	'(' namedexpr_or_star_expr comp_for ')'
 	{
+		checkElement(yylex, $2)
 		$$ = &ast.GeneratorExp{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elt: $2, Generators: $3}
 	}
-|	'(' test_or_star_exprs optional_comma ')' 
+|	'(' namedexpr_or_star_exprs optional_comma ')' 
 	{
 		$$ = tupleOrExpr($<pos>$, $2, $3)
 	}
@@ -1567,11 +1611,12 @@ atom:
 	{
 		$$ = &ast.List{ExprBase: ast.ExprBase{Pos: $<pos>$}, Ctx: ast.Load}
 	}
-|	'[' test_or_star_expr comp_for ']'
+|	'[' namedexpr_or_star_expr comp_for ']'
 	{
+		checkElement(yylex, $2)
 		$$ = &ast.ListComp{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elt: $2, Generators: $3}
 	}
-|	'[' test_or_star_exprs optional_comma ']'
+|	'[' namedexpr_or_star_exprs optional_comma ']'
 	{
 		$$ = &ast.List{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elts: $2, Ctx: ast.Load}
 	}
@@ -1682,7 +1727,7 @@ subscriptlist:
 	}
 
 subscript:
-	test
+	namedexpr_test
 	{
 		$$ = &ast.Index{SliceBase: ast.SliceBase{Pos: $<pos>$}, Value: $1}
 	}
@@ -1768,26 +1813,29 @@ testlist:
 		}
 	}
 
-testlistraw:
-	tests optional_comma
+// A key and a value. The key is nil for **mapping.
+dict_item:
+	test ':' test
+	{
+		$$ = []ast.Expr{$1, $3}
+	}
+|	STARSTAR expr
+	{
+		$$ = []ast.Expr{nil, $2}
+	}
+
+dict_items:
+	dict_item
 	{
 		$$ = $1
 	}
-
-// (',' test ':' test)*
-test_colon_tests:
-	test ':' test
+|	dict_items ',' dict_item
 	{
-		$$ = nil
-		$$ = append($$, $1, $3)	// key, value order
-	}
-|	test_colon_tests ',' test ':' test
-	{
-		$$ = append($$, $3, $5)
+		$$ = append($$, $3...)
 	}
 
 dictorsetmaker:
-	test_colon_tests optional_comma
+	dict_items optional_comma
 	{
 		keyValues := $1
 		d := &ast.Dict{ExprBase: ast.ExprBase{Pos: $<pos>$}, Keys: nil, Values: nil}
@@ -1797,16 +1845,20 @@ dictorsetmaker:
 		}
 		$$ = d
 	}
-|	test ':' test comp_for
+|	dict_item comp_for
 	{
-		$$ = &ast.DictComp{ExprBase: ast.ExprBase{Pos: $<pos>$}, Key: $1, Value: $3, Generators: $4}
+		if $1[0] == nil {
+			yylex.(*yyLex).SyntaxError("dict unpacking cannot be used in dict comprehension")
+		}
+		$$ = &ast.DictComp{ExprBase: ast.ExprBase{Pos: $<pos>$}, Key: $1[0], Value: $1[1], Generators: $2}
 	}
-|	testlistraw
+|	namedexpr_or_star_exprs optional_comma
 	{
 		$$ = &ast.Set{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elts: $1}
 	}
-|	test comp_for
+|	namedexpr_or_star_expr comp_for
 	{
+		checkElement(yylex, $1)
 		$$ = &ast.SetComp{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elt: $1, Generators: $2}
 	}
 
@@ -1831,60 +1883,13 @@ arguments:
 	}
 |	arguments ',' argument
 	{
-		$$.Args = append($$.Args, $3.Args...)
-		$$.Keywords = append($$.Keywords, $3.Keywords...)
-	}
-
-optional_arguments:
-	{
-		$$ = &ast.Call{}
-	}
-|	arguments ','
-	{
-		$$ = $1
-	}
-
-arguments2:
-	{
-		$$ = &ast.Call{}
-	}
-|	arguments2 ',' argument
-	{
-		$$.Args = append($$.Args, $3.Args...)
-		$$.Keywords = append($$.Keywords, $3.Keywords...)
+		$$ = addArgument(yylex, $1, $3)
 	}
 
 arglist:
 	arguments optional_comma
 	{
-		$$ = $1
-	}
-|	optional_arguments '*' test arguments2
-	{
-		call := $1
-		call.Starargs = $3
-		if len($4.Args) != 0 {
-			yylex.(*yyLex).SyntaxError("only named arguments may follow *expression")
-		}
-		call.Keywords = append(call.Keywords, $4.Keywords...)
-		$$ = call
-	}
-|	optional_arguments '*' test arguments2 ',' STARSTAR test
-	{
-		call := $1
-		call.Starargs = $3
-		call.Kwargs = $7
-		if len($4.Args) != 0 {
-			yylex.(*yyLex).SyntaxError("only named arguments may follow *expression")
-		}
-		call.Keywords = append(call.Keywords, $4.Keywords...)
-		$$ = call
-	}
-|	optional_arguments STARSTAR test
-	{
-		call := $1
-		call.Kwargs = $3
-		$$ = call
+		$$ = starArguments($1)
 	}
 
 // The reason that keywords are test nodes instead of NAME is that using NAME
@@ -1901,6 +1906,19 @@ argument:
 		$$.Args = []ast.Expr{
 			&ast.GeneratorExp{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elt: $1, Generators: $2},
 		}
+	}
+|	test COLONEQ test
+	{
+		$$ = &ast.Call{Args: []ast.Expr{namedExpr(yylex, $<pos>$, $1, $3)}}
+	}
+|	'*' test
+	{
+		$$ = &ast.Call{Args: []ast.Expr{&ast.Starred{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: $2, Ctx: ast.Load}}}
+	}
+|	STARSTAR test
+	{
+		// Without a name, until starArguments
+		$$ = &ast.Call{Keywords: []*ast.Keyword{&ast.Keyword{Pos: $<pos>$, Value: $2}}}
 	}
 |	test '=' test  // Really [keyword '='] test
 	{
@@ -1972,7 +1990,7 @@ yield_expr:
 	{
 		$$= &ast.YieldFrom{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: $3}
 	}
-|	YIELD testlist
+|	YIELD testlist_star_expr
 	{
 		$$= &ast.Yield{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: $2}
 	}

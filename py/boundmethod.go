@@ -43,3 +43,24 @@ func (bm *BoundMethod) M__call__(args Tuple, kwargs StringDict) (Object, error) 
 	copy(newArgs[1:], args)
 	return Call(bm.Method, newArgs, kwargs)
 }
+
+func init() {
+	BoundMethodType.Dict["__self__"] = &Property{Fget: func(self Object) (Object, error) {
+		return self.(*BoundMethod).Self, nil
+	}}
+	BoundMethodType.Dict["__func__"] = &Property{Fget: func(self Object) (Object, error) {
+		return self.(*BoundMethod).Method, nil
+	}}
+	for _, name := range []string{"__name__", "__qualname__", "__doc__"} {
+		BoundMethodType.Dict[name] = &Property{Fget: func(self Object) (Object, error) {
+			return GetAttrString(self.(*BoundMethod).Method, name)
+		}}
+	}
+	MethodType.Dict["__name__"] = &Property{Fget: func(self Object) (Object, error) {
+		return String(self.(*Method).Name), nil
+	}}
+	MethodType.Dict["__qualname__"] = MethodType.Dict["__name__"]
+	MethodType.Dict["__doc__"] = &Property{Fget: func(self Object) (Object, error) {
+		return String(self.(*Method).Doc), nil
+	}}
+}

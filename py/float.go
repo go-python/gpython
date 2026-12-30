@@ -57,7 +57,11 @@ func (a Float) M__repr__() (Object, error) {
 // FloatFromString turns a string into a Float
 func FloatFromString(str string) (Object, error) {
 	str = strings.TrimSpace(str)
-	f, err := strconv.ParseFloat(str, 64)
+	number, ok := withoutUnderscores(str)
+	if !ok || strings.ContainsAny(number, "xXpP") {
+		return nil, ExceptionNewf(ValueError, "could not convert string to float: '%s'", str)
+	}
+	f, err := strconv.ParseFloat(number, 64)
 	if err != nil {
 		if numErr, ok := err.(*strconv.NumError); ok {
 			if numErr.Err == strconv.ErrRange {
@@ -68,12 +72,12 @@ func FloatFromString(str string) (Object, error) {
 				}
 			}
 		}
-		return nil, ExceptionNewf(ValueError, "invalid literal for float: '%s'", str)
+		return nil, ExceptionNewf(ValueError, "could not convert string to float: '%s'", str)
 	}
 	return Float(f), nil
 }
 
-var expectingFloat = ExceptionNewf(TypeError, "a float is required")
+var expectingFloat = NewSharedException(TypeError, "a float is required")
 
 // Returns the float value of obj if it is exactly a float
 func FloatCheckExact(obj Object) (Float, error) {
@@ -110,7 +114,7 @@ func FloatAsFloat64(obj Object) (float64, error) {
 // Arithmetic
 
 // Errors
-var floatDivisionByZero = ExceptionNewf(ZeroDivisionError, "float division by zero")
+var floatDivisionByZero = NewSharedException(ZeroDivisionError, "float division by zero")
 
 // Convert an Object to an Float
 //
@@ -413,6 +417,23 @@ func (a Float) M__ge__(other Object) (Object, error) {
 
 // Properties
 func init() {
+	FloatType.Dict["as_integer_ratio"] = MustNewMethod("as_integer_ratio", func(self Object) (Object, error) {
+		f, err := FloatAsFloat64(self)
+		if err != nil {
+			return nil, err
+		}
+		if math.IsNaN(f) {
+			return nil, ExceptionNewf(ValueError, "cannot convert NaN to integer ratio")
+		}
+		if math.IsInf(f, 0) {
+			return nil, ExceptionNewf(OverflowError, "cannot convert Infinity to integer ratio")
+		}
+		ratio := new(big.Rat).SetFloat64(f)
+		return Tuple{
+			(*BigInt)(new(big.Int).Set(ratio.Num())).MaybeInt(),
+			(*BigInt)(new(big.Int).Set(ratio.Denom())).MaybeInt(),
+		}, nil
+	}, 0, "as_integer_ratio() -> two ints whose ratio is exactly the value")
 	FloatType.Dict["is_integer"] = MustNewMethod("is_integer", func(self Object) (Object, error) {
 		if a, ok := convertToFloat(self); ok {
 			f, err := FloatAsFloat64(a)

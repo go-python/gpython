@@ -20,6 +20,7 @@ type Exception struct {
 	Context         Object
 	Cause           Object
 	SuppressContext bool
+	shared          bool       // made once for all scripts, so it must not change
 	Dict            StringDict // anything else that we want to stuff in
 }
 
@@ -221,6 +222,11 @@ func ExceptionNewf(metatype *Type, format string, a ...interface{}) *Exception {
 func MakeException(r interface{}) *Exception {
 	switch x := r.(type) {
 	case *Exception:
+		if x.shared {
+			e := *x
+			e.shared, e.Dict = false, make(StringDict)
+			return &e
+		}
 		return x
 	case *Type:
 		if x.Flags&TPFLAGS_BASE_EXC_SUBCLASS != 0 {
@@ -235,6 +241,108 @@ func MakeException(r interface{}) *Exception {
 	default:
 		return exceptionNew(SystemError, Tuple{String(fmt.Sprintf("Unknown error %#v", r))})
 	}
+}
+
+// NewSharedException makes an exception for a variable of a Go package. Every time it
+// is raised the script gets its own copy, so scripts can not change it for each other.
+func NewSharedException(metatype *Type, message string) *Exception {
+	e := ExceptionNewf(metatype, "%s", message)
+	e.shared = true
+	return e
+}
+
+// SetContext remembers that an exception is raised while another one is handled.
+func (e *Exception) SetContext(handling *Exception) {
+	if handling == nil || handling == e || e.Context != nil || e.shared {
+		return
+	}
+	// The contexts must not become a circle.
+	for other, n := handling, 0; other != nil; n++ {
+		next, _ := other.Context.(*Exception)
+		if next == e || n > DefaultMaxDepth {
+			other.Context = nil
+			break
+		}
+		other = next
+	}
+	e.Context = handling
+}
+
+func init() {
+	property := func(name string, get func(e *Exception) Object, set func(e *Exception, value Object) error) {
+		BaseException.Dict[name] = &Property{
+			Fget: func(self Object) (Object, error) {
+				e, ok := self.(*Exception)
+				if !ok {
+					return nil, ExceptionNewf(TypeError, "descriptor '%s' requires a 'BaseException' object", name)
+				}
+				if value := get(e); value != nil {
+					return value, nil
+				}
+				return None, nil
+			},
+			Fset: func(self, value Object) error {
+				e, ok := self.(*Exception)
+				if !ok || e.shared {
+					return ExceptionNewf(TypeError, "descriptor '%s' requires a 'BaseException' object", name)
+				}
+				return set(e, value)
+			},
+		}
+	}
+	// link is for an attribute that is another exception
+	link := func(field func(e *Exception) *Object, name string) {
+		property("__"+name+"__", func(e *Exception) Object { return *field(e) }, func(e *Exception, value Object) error {
+			switch value.(type) {
+			case *Exception:
+				*field(e) = value
+			case NoneType:
+				*field(e) = nil
+			default:
+				return ExceptionNewf(TypeError, "exception %s must be None or derive from BaseException", name)
+			}
+			if name == "cause" {
+				e.SuppressContext = true
+			}
+			return nil
+		})
+	}
+	link(func(e *Exception) *Object { return &e.Cause }, "cause")
+	link(func(e *Exception) *Object { return &e.Context }, "context")
+	property("__suppress_context__", func(e *Exception) Object { return NewBool(e.SuppressContext) }, func(e *Exception, value Object) error {
+		suppress, err := ObjectIsTrue(value)
+		e.SuppressContext = suppress
+		return err
+	})
+	setTraceback := func(e *Exception, value Object) error {
+		switch value.(type) {
+		case *Traceback:
+			e.Traceback = value
+		case NoneType:
+			e.Traceback = nil
+		default:
+			return ExceptionNewf(TypeError, "__traceback__ must be a traceback or None")
+		}
+		return nil
+	}
+	property("__traceback__", func(e *Exception) Object { return e.Traceback }, setTraceback)
+
+	BaseException.Dict["with_traceback"] = MustNewMethod("with_traceback", func(self Object, tb Object) (Object, error) {
+		return self, setTraceback(self.(*Exception), tb)
+	}, 0, "with_traceback(tb) -> the exception with another traceback")
+	BaseException.Dict["add_note"] = MustNewMethod("add_note", func(self Object, note Object) (Object, error) {
+		if _, ok := note.(String); !ok {
+			return nil, ExceptionNewf(TypeError, "note must be a str, not '%s'", note.Type().Name)
+		}
+		attributes := self.(*Exception).GetDict()
+		notes, ok := attributes["__notes__"].(*List)
+		if !ok {
+			notes = NewList()
+			attributes["__notes__"] = notes
+		}
+		notes.Append(note)
+		return None, nil
+	}, 0, "add_note(text) -> add a text to __notes__")
 }
 
 // First calls MakeException then adds the extra details in to make it a SyntaxError

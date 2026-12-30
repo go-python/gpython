@@ -294,6 +294,9 @@ func do_BINARY_ADD(vm *Vm, arg int32) error {
 func do_BINARY_SUBTRACT(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Combine(a, b, false); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.Sub(a, b))
 }
 
@@ -325,6 +328,9 @@ func do_BINARY_RSHIFT(vm *Vm, arg int32) error {
 func do_BINARY_AND(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Combine(a, b, false); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.And(a, b))
 }
 
@@ -332,6 +338,9 @@ func do_BINARY_AND(vm *Vm, arg int32) error {
 func do_BINARY_XOR(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Combine(a, b, false); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.Xor(a, b))
 }
 
@@ -339,6 +348,9 @@ func do_BINARY_XOR(vm *Vm, arg int32) error {
 func do_BINARY_OR(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Combine(a, b, false); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.Or(a, b))
 }
 
@@ -403,6 +415,9 @@ func do_INPLACE_ADD(vm *Vm, arg int32) error {
 func do_INPLACE_SUBTRACT(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Combine(a, b, true); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.ISub(a, b))
 }
 
@@ -427,6 +442,9 @@ func do_INPLACE_RSHIFT(vm *Vm, arg int32) error {
 func do_INPLACE_AND(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Combine(a, b, true); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.IAnd(a, b))
 }
 
@@ -434,6 +452,9 @@ func do_INPLACE_AND(vm *Vm, arg int32) error {
 func do_INPLACE_XOR(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Combine(a, b, true); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.IXor(a, b))
 }
 
@@ -441,6 +462,9 @@ func do_INPLACE_XOR(vm *Vm, arg int32) error {
 func do_INPLACE_OR(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
+	if err := vm.limits.Combine(a, b, true); err != nil {
+		return err
+	}
 	return vm.setTopAndCheckErr(py.IOr(a, b))
 }
 
@@ -656,9 +680,11 @@ func do_YIELD_FROM(vm *Vm, arg int32) error {
 
 	}
 	if err != nil {
-		if !py.IsException(py.StopIteration, err) {
+		value, ok := py.StopValue(err)
+		if !ok {
 			return err
 		}
+		vm.SET_TOP(value)
 		return nil
 	}
 	// x remains on stack, retval is value to be yielded
@@ -671,6 +697,17 @@ func do_YIELD_FROM(vm *Vm, arg int32) error {
 	vm.frame.Yielded = true
 	vm.why = whyYield
 	return nil
+}
+
+// yieldFrom returns the iterator that a generator waits for in a yield from, or nil.
+func yieldFrom(frame *py.Frame) py.Object {
+	if frame.Lasti == 0 || int(frame.Lasti) >= len(frame.Code.Code) || len(frame.Stack) == 0 {
+		return nil
+	}
+	if OpCode(frame.Code.Code[frame.Lasti]) != YIELD_FROM {
+		return nil
+	}
+	return frame.Stack[len(frame.Stack)-1]
 }
 
 // Pops TOS and yields it from a generator.
@@ -1398,6 +1435,7 @@ func do_LOAD_CLASSDEREF(vm *Vm, i int32) error {
 	// Lookup in locals
 	if obj, ok := vm.frame.Locals[name]; ok {
 		vm.PUSH(obj)
+		return nil
 	}
 	// If that failed look at the cell
 	res := vm.frame.CellAndFreeVars[i].(*py.Cell).Get()
@@ -1444,12 +1482,35 @@ func (vm *Vm) raise(exc, cause py.Object) error {
 	} else {
 		// raise <instance>
 		// raise <type>
+		if class, ok := exc.(*py.Type); ok && py.ExceptionClassCheck(class) && class.Lookup("__init__") != nil {
+			res, err := py.Call(class, nil, nil)
+			if err != nil {
+				return err
+			}
+			exc = res
+		}
 		excException := py.MakeException(exc)
 		if debugging {
 			debugf("raise: excException = %v\n", excException)
 		}
 		if cause != nil {
-			excException.Cause = py.MakeException(cause)
+			switch value := cause.(type) {
+			case py.NoneType:
+				excException.Cause = nil
+			case *py.Exception:
+				excException.Cause = value
+			default:
+				class, ok := cause.(*py.Type)
+				if !ok || !py.ExceptionClassCheck(class) {
+					return py.ExceptionNewf(py.TypeError, "exception causes must derive from BaseException")
+				}
+				res, err := py.Call(class, nil, nil)
+				if err != nil {
+					return err
+				}
+				excException.Cause = res
+			}
+			excException.SuppressContext = true
 		}
 		return excException
 	}
@@ -1660,6 +1721,16 @@ func callInternal(fn py.Object, args py.Tuple, kwargs py.StringDict, f *py.Frame
 			return builtinExec(f.Context, args, kwargs, f.Locals, f.Globals, f.Builtins)
 		case py.InternalMethodSuper:
 			return builtinSuper(args, kwargs, f)
+		case py.InternalMethodDir:
+			var value py.Object
+			if err := py.UnpackTuple(args, kwargs, "dir", 0, 1, &value); err != nil {
+				return nil, err
+			}
+			if value != nil {
+				return py.Dir(value, py.ContextLimits(f.Context))
+			}
+			f.FastToLocals()
+			return py.DirNames(f.Locals), nil
 		case py.InternalMethodVars:
 			if len(kwargs) > 0 {
 				return nil, py.ExceptionNewf(py.TypeError, "vars() takes no keyword arguments")
@@ -1737,7 +1808,11 @@ func (vm *Vm) Call(argc int32, starArgs py.Object, starKwargs py.Object) error {
 			kwargs = py.NewStringDict()
 		}
 		// FIXME should be some sort of dictionary iterator...
-		starKwargsDict, err := py.DictCheck(starKwargs)
+		mapping, err := py.MakeMapping(starKwargs)
+		if err != nil {
+			return err
+		}
+		starKwargsDict, err := py.DictCheck(mapping)
 		if err != nil {
 			return py.ExceptionNewf(py.TypeError, "argument after ** must be a dict with strings as keys, not '%s'", starKwargs.Type().Name)
 		}
@@ -1769,6 +1844,9 @@ func (vm *Vm) Call(argc int32, starArgs py.Object, starKwargs py.Object) error {
 	}
 	obj, err := callInternal(fn, args, kwargs, vm.frame)
 	if err != nil {
+		return err
+	}
+	if err := vm.limits.Result(fn, args, obj); err != nil {
 		return err
 	}
 	vm.limits.Watch(obj)
@@ -1838,7 +1916,9 @@ func RunFrame(frame *py.Frame) (res py.Object, err error) {
 		frame:   frame,
 		context: frame.Context,
 		limits:  limits,
+		exc:     frame.Handling,
 	}
+	frame.Handling = py.ExceptionInfo{}
 
 	// FIXME need to do this to save the old exeption when we
 	// yield from a generator.  Should save it in the Frame though
@@ -1873,7 +1953,11 @@ func RunFrame(frame *py.Frame) (res py.Object, err error) {
 			debugf("* %4d:", frame.Lasti)
 		}
 		opcode = OpCode(opcodes[frame.Lasti])
-		frame.Lasti++
+		if frame.Thrown != nil {
+			opcode = NOP // raise the exception of generator.throw() here
+		} else {
+			frame.Lasti++
+		}
 		if opcode.HAS_ARG() {
 			arg = int32(opcodes[frame.Lasti])
 			frame.Lasti++
@@ -1892,6 +1976,9 @@ func RunFrame(frame *py.Frame) (res py.Object, err error) {
 		}
 		vm.extended = false
 		err = jumpTable[opcode](&vm, arg)
+		if frame.Thrown != nil {
+			err, frame.Thrown = frame.Thrown, nil
+		}
 		if err != nil {
 			// FIXME shouldn't be doing this - just use err?
 			if errExcInfo, ok := err.(py.ExceptionInfo); ok {
@@ -1900,6 +1987,11 @@ func RunFrame(frame *py.Frame) (res py.Object, err error) {
 				vm.why = whyException
 			} else {
 				vm.SetException(py.MakeException(err))
+			}
+			if handling, ok := vm.exc.Value.(*py.Exception); ok {
+				if raised, ok := vm.curexc.Value.(*py.Exception); ok {
+					raised.SetContext(handling)
+				}
 			}
 		}
 		if debugging {
@@ -1911,6 +2003,7 @@ func RunFrame(frame *py.Frame) (res py.Object, err error) {
 			// }
 		}
 		if vm.why == whyYield {
+			frame.Handling = vm.exc
 			goto fast_yield
 		}
 
@@ -1979,6 +2072,9 @@ func RunFrame(frame *py.Frame) (res py.Object, err error) {
 				vm.exc.Type = exc
 				vm.exc.Value = val
 				vm.exc.Traceback = tb
+				if e, ok := val.(*py.Exception); ok && tb != nil {
+					e.Traceback = tb
+				}
 				vm.PUSH(tb)
 				vm.PUSH(val)
 				if exc == nil {
@@ -2282,4 +2378,5 @@ func EvalCode(ctx py.Context, co *py.Code, globals, locals py.StringDict, args [
 func init() {
 	py.VmEvalCode = EvalCode
 	py.VmRunFrame = RunFrame
+	py.VmYieldFrom = yieldFrom
 }

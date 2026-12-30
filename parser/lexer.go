@@ -198,6 +198,7 @@ var operators = map[string]int{
 	"@": '@',
 
 	// 2 Character operators
+	":=": COLONEQ,
 	"!=": PLINGEQ,
 	"%=": PERCEQ,
 	"&=": ANDEQ,
@@ -665,15 +666,18 @@ func (x *yyLex) readOperator() int {
 	return eof
 }
 
-const pointFloat = `([0-9]*\.[0-9]+|[0-9]+\.)`
+const (
+	digits     = `[0-9](?:_?[0-9])*`
+	pointFloat = `(?:(?:` + digits + `)?\.` + digits + `|` + digits + `\.)`
+)
 
 var (
-	decimalInteger        = regexp.MustCompile(`^[0-9]+[jJ]?`)
-	illegalDecimalInteger = regexp.MustCompile(`^0[0-9]*[1-9][0-9]*$`)
-	octalInteger          = regexp.MustCompile(`^0[oO][0-7]+`)
-	hexInteger            = regexp.MustCompile(`^0[xX][0-9a-fA-F]+`)
-	binaryInteger         = regexp.MustCompile(`^0[bB][01]+`)
-	floatNumber           = regexp.MustCompile(`^(([0-9]+|` + pointFloat + `)[eE][+-]?[0-9]+|` + pointFloat + `)[jJ]?`)
+	decimalInteger        = regexp.MustCompile(`^` + digits + `[jJ]?`)
+	illegalDecimalInteger = regexp.MustCompile(`^0[0-9_]*[1-9][0-9_]*$`)
+	octalInteger          = regexp.MustCompile(`^0[oO](?:_?[0-7])+`)
+	hexInteger            = regexp.MustCompile(`^0[xX](?:_?[0-9a-fA-F])+`)
+	binaryInteger         = regexp.MustCompile(`^0[bB](?:_?[01])+`)
+	floatNumber           = regexp.MustCompile(`^(?:(?:` + pointFloat + `|` + digits + `)[eE][+-]?` + digits + `|` + pointFloat + `)[jJ]?`)
 )
 
 // Read one of the many types of python number
@@ -701,17 +705,17 @@ isNumber:
 	var s string
 	var err error
 	if s = octalInteger.FindString(x.line); s != "" {
-		value, err = py.IntFromString(s[2:], 8)
+		value, err = py.IntFromString(strings.ReplaceAll(s[2:], "_", ""), 8)
 		if err != nil {
 			panic(err)
 		}
 	} else if s = hexInteger.FindString(x.line); s != "" {
-		value, err = py.IntFromString(s[2:], 16)
+		value, err = py.IntFromString(strings.ReplaceAll(s[2:], "_", ""), 16)
 		if err != nil {
 			panic(err)
 		}
 	} else if s = binaryInteger.FindString(x.line); s != "" {
-		value, err = py.IntFromString(s[2:], 2)
+		value, err = py.IntFromString(strings.ReplaceAll(s[2:], "_", ""), 2)
 		if err != nil {
 			panic(err)
 		}
@@ -723,7 +727,7 @@ isNumber:
 			imaginary = true
 			toParse = s[:len(s)-1]
 		}
-		value, err = py.FloatFromString(toParse)
+		value, err = py.FloatFromString(strings.ReplaceAll(toParse, "_", ""))
 		if err != nil {
 			panic(err)
 		}
@@ -734,7 +738,7 @@ isNumber:
 		last := s[len(s)-1]
 		if last == 'j' || last == 'J' {
 			toParse := s[:len(s)-1]
-			value, err = py.FloatFromString(toParse)
+			value, err = py.FloatFromString(strings.ReplaceAll(toParse, "_", ""))
 			if err != nil {
 				panic(err)
 			}
@@ -746,7 +750,7 @@ isNumber:
 				x.SyntaxError("illegal decimal with leading zero")
 				return eofError, nil
 			}
-			value, err = py.IntFromString(s, 10)
+			value, err = py.IntFromString(strings.ReplaceAll(s, "_", ""), 10)
 			if err != nil {
 				panic(err)
 			}

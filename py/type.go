@@ -1247,6 +1247,9 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 
 	// Special case: type(x) should return x.ob_type
 	if metatype != nil && len(args) == 1 && len(kwargs) == 0 {
+		if _, ok := args[0].(*BigInt); ok {
+			return IntType, nil // scripts do not see that large ints are stored in another way
+		}
 		return args[0].Type(), nil
 	}
 
@@ -1590,6 +1593,23 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 
 	// Put the proper slots in place
 	// fixup_slot_dispatchers(new_type)
+
+	// A class with its own __eq__ needs its own __hash__ too, equal values must have the same one.
+	if _, ok := dict["__eq__"]; ok {
+		if _, ok := dict["__hash__"]; !ok {
+			dict["__hash__"] = None
+		}
+	}
+
+	// Tell the descriptors their name
+	for _, key := range dict.Keys() {
+		value := dict[string(key.(String))]
+		if class := classOf(value); class != nil && class.Lookup("__set_name__") != nil {
+			if _, _, err := TypeCall2(value, "__set_name__", new_type, key); err != nil {
+				return nil, err
+			}
+		}
+	}
 
 	return new_type, nil
 }

@@ -91,6 +91,7 @@ const (
 	InternalMethodExec
 	InternalMethodVars
 	InternalMethodSuper
+	InternalMethodDir
 )
 
 var MethodType = NewType("method", "method object")
@@ -223,6 +224,15 @@ func newBoundMethod(self Object, name string, fn interface{}) (Object, error) {
 	case func(Object) (Object, error):
 		m.method = func(_ Object, other Object) (Object, error) {
 			return f(other)
+		}
+	// M__divmod__(other Object) (Object, Object, error)
+	case func(Object) (Object, Object, error):
+		m.method = func(_ Object, other Object) (Object, error) {
+			quotient, rest, err := f(other)
+			if err != nil || quotient == NotImplemented {
+				return quotient, err
+			}
+			return Tuple{quotient, rest}, nil
 		}
 	// M__getattr__(name string) (Object, error)
 	case func(string) (Object, error):

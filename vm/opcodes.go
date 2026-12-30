@@ -143,6 +143,13 @@ const (
 	MAP_ADD     OpCode = 147
 
 	LOAD_CLASSDEREF OpCode = 148 // New in Python 3.4
+
+	// New in Python 3.5, with the number of items to join
+	BUILD_LIST_UNPACK          OpCode = 149
+	BUILD_MAP_UNPACK           OpCode = 150
+	BUILD_MAP_UNPACK_WITH_CALL OpCode = 151
+	BUILD_TUPLE_UNPACK         OpCode = 152
+	BUILD_SET_UNPACK           OpCode = 153
 )
 
 // Rich comparison opcodes

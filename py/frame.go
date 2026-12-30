@@ -42,6 +42,11 @@ type Frame struct {
 	Yielded bool // set if the function yielded, cleared otherwise
 	// Trace   Object // Trace function
 
+	// The exception that is raised where the frame continues, for generator.throw()
+	Thrown *Exception
+	// The exception that is being handled where a generator yielded
+	Handling ExceptionInfo
+
 	// In a generator, we need to be able to swap between the exception
 	// state inside the generator and the exception state of the calling
 	// frame (which shouldn't be impacted when the generator "yields"

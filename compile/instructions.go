@@ -161,6 +161,8 @@ func opcodeStackEffect(opcode vm.OpCode, oparg uint32) int {
 		return 1 - int(oparg)
 	case vm.BUILD_MAP:
 		return 1
+	case vm.BUILD_TUPLE_UNPACK, vm.BUILD_LIST_UNPACK, vm.BUILD_SET_UNPACK, vm.BUILD_MAP_UNPACK, vm.BUILD_MAP_UNPACK_WITH_CALL:
+		return 1 - int(oparg)
 	case vm.LOAD_ATTR:
 		return 0
 	case vm.COMPARE_OP:

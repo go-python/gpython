@@ -58,7 +58,7 @@ func (f *Function) GetDict() StringDict {
 // attribute.
 func NewFunction(ctx Context, code *Code, globals StringDict, qualname string) *Function {
 	var doc Object
-	if len(code.Consts) >= 1 {
+	if len(code.Consts) >= 1 && code.Name != "<lambda>" {
 		doc = code.Consts[0]
 		if _, ok := doc.(String); !ok {
 			doc = None
@@ -186,6 +186,22 @@ func init() {
 				return ExceptionNewf(TypeError, "__dict__ must be set to a dict object")
 			}
 			f.Dict = dict
+			return nil
+		},
+	}
+	FunctionType.Dict["__doc__"] = &Property{
+		Fget: func(self Object) (Object, error) {
+			if doc := self.(*Function).Doc; doc != nil {
+				return doc, nil
+			}
+			return None, nil
+		},
+		Fset: func(self, value Object) error {
+			self.(*Function).Doc = value
+			return nil
+		},
+		Fdel: func(self Object) error {
+			self.(*Function).Doc = None
 			return nil
 		},
 	}

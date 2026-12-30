@@ -11,10 +11,7 @@ package py
 
 import (
 	"bytes"
-	"fmt"
-	"math/big"
 	"reflect"
-	"strconv"
 )
 
 // maxReprSize limits the bytes of a repr. A short script can make a list that
@@ -165,6 +162,10 @@ func (c *comparison) eq(a, b Object) (bool, error) {
 	defer func() { c.depth-- }()
 
 	switch x := a.(type) {
+	case *Type:
+		if isSame(a, b) {
+			return true, nil
+		}
 	case Tuple:
 		if y, ok := b.(Tuple); ok {
 			return c.items(x, y)
@@ -251,74 +252,6 @@ func itemsCompare(a, b []Object) (int, error) {
 		return 1, nil
 	}
 	return 0, nil
-}
-
-// Keys of the Go map in a Dict. Values that are equal in Python have the same key,
-// such as 1, 1.0 and True.
-type (
-	bigKey   string
-	bytesKey string
-	tupleKey string
-)
-
-// maxKeySize limits the bytes of the key of a tuple.
-const maxKeySize = 1 << 22
-
-// hashKey returns the key of a value, or a TypeError when it can not be hashed.
-// Instances of classes are only equal to themselves.
-func hashKey(v Object, depth int) (interface{}, error) {
-	if depth > DefaultMaxDepth {
-		return nil, tooDeep()
-	}
-	switch x := v.(type) {
-	case String, Int:
-		return x, nil
-	case Bool:
-		if x {
-			return Int(1), nil
-		}
-		return Int(0), nil
-	case Float:
-		if i := Int(x); Float(i) == x && x > -1<<62 && x < 1<<62 {
-			return i, nil
-		}
-		return x, nil
-	case *BigInt:
-		if i := (*big.Int)(x); i.IsInt64() {
-			return Int(i.Int64()), nil
-		}
-		return bigKey((*big.Int)(x).String()), nil
-	case Bytes:
-		return bytesKey(x), nil
-	case Tuple:
-		var out bytes.Buffer
-		for _, item := range x {
-			key, err := hashKey(item, depth+1)
-			if err != nil {
-				return nil, err
-			}
-			text := fmt.Sprintf("%T:", key)
-			if reflect.TypeOf(key).Kind() == reflect.Ptr {
-				text += fmt.Sprintf("%p", key)
-			} else {
-				text += fmt.Sprintf("%#v", key)
-			}
-			// The length keeps ("a", "b") apart from a text that looks like it.
-			out.WriteString(strconv.Itoa(len(text)))
-			out.WriteByte(' ')
-			out.WriteString(text)
-			if out.Len() > maxKeySize {
-				return nil, ExceptionNewf(MemoryError, "tuple is too large for a key")
-			}
-		}
-		return tupleKey(out.String()), nil
-	case *List, *Set, Mapping:
-		return nil, ExceptionNewf(TypeError, "unhashable type: '%s'", v.Type().Name)
-	}
-	if !reflect.TypeOf(v).Comparable() {
-		return nil, ExceptionNewf(TypeError, "unhashable type: '%s'", v.Type().Name)
-	}
-	return v, nil
 }
 
 // isSame reports whether a and b are the same object.

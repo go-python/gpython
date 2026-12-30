@@ -159,7 +159,7 @@ inp = [
     ("a(b,c)", "eval"),
     ("a(b,*c)", "eval"),
     ("a(*b)", "eval"),
-    ("a(*b,c)", "eval", SyntaxError),
+    ("a(**b,c)", "eval", SyntaxError),
     ("a(b,*c,**d)", "eval"),
     ("a(b,**c)", "eval"),
     ("a(a=b)", "eval"),

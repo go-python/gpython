@@ -1,0 +1,45 @@
+1
+r (7, 5)
+1
+caught q
+9
+[] end
+cleanup
+exit
+done
+generator ignored GeneratorExit
+KeyError() z
+boom
+after
+KeyError('k')
+a True False {P(1,1), P(1,2)} 3
+{P(2,1): 'b'} 1
+7
+6 False True
+unhashable type: 'E'
+1 frozenset({1, 2}) frozenset True
+5 5 -2 1 1152921504606846977 529344067295497451 1 465258685558744706 314159 5740354900026072187 1224995262755759164
+unset
+3 4 {'_v': 3, '_w': 4}
+unset D
+neg
+nd nd
+5
+doc cdoc mdoc mdoc None m cdoc
+ZeroDivisionError('division by zero') ZeroDivisionError('division by zero') True
+None ZeroDivisionError('division by zero') False
+None ZeroDivisionError('division by zero') True True
+exception causes must derive from BaseException
+['n'] True
+4
+{'a': 1, 'b': 2} {'a': 0, 'b': 0} {'a'} set() True True
+{'a': 1, 'b': 2}
+{2}
+{2}
+set()
+{4}
+['m', 'y', 'z'] ['m', 'z']
+['a', 'b', 'c'] True True
+['clear', 'copy', 'fromkeys', 'get', 'items', 'keys', 'pop', 'popitem', 'setdefault', 'update', 'values']
+True False True True
+True True True False

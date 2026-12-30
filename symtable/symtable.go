@@ -110,6 +110,7 @@ type SymTable struct {
 	Varargs           bool      // true if block has varargs
 	Varkeywords       bool      // true if block has varkeywords
 	ReturnsValue      bool      // true if namespace uses return with an argument
+	Comprehension     bool      // true if the block is a comprehension or a generator expression
 	NeedsClassClosure bool      // for class scopes, true if a closure over __class__ should be created
 	// col_offset        int       // offset of first line of block
 	// opt_lineno        int       // lineno of last exec or import *
@@ -260,6 +261,15 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 			if node.Ctx == ast.Load && st.Type == FunctionBlock && node.Id == "super" {
 				st.AddDef(node, ast.Identifier("__class__"), DefUse)
 			}
+		case *ast.NamedExpr:
+			st.addNamedExpr(node)
+			st.Parse(node.Value)
+			return false
+		case *ast.AnnAssign:
+			// The annotation is not used, but it does make the name local
+			st.Parse(node.Target)
+			st.Parse(node.Value)
+			return false
 		case *ast.FunctionDef:
 			// Add the function name to the SymTable
 			st.AddDef(node, node.Name, DefLocal)
@@ -380,6 +390,32 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 	})
 }
 
+// addNamedExpr adds the name of a := expression. In a comprehension the name belongs to
+// the function, or the module, around it.
+func (st *SymTable) addNamedExpr(node *ast.NamedExpr) {
+	name := node.Target.Id
+	if !st.Comprehension {
+		st.AddDef(node, name, DefLocal)
+		return
+	}
+	outer := st
+	for outer.Comprehension {
+		if outer.Symbols[string(name)].Flags&DefLocal != 0 {
+			st.panicSyntaxErrorf(node, "assignment expression cannot rebind comprehension iteration variable '%s'", name)
+		}
+		outer = outer.Parent
+	}
+	switch {
+	case outer.Type == ClassBlock:
+		st.panicSyntaxErrorf(node, "assignment expression within a comprehension cannot be used in a class body")
+	case outer.Type == ModuleBlock, outer.Symbols[string(name)].Flags&DefGlobal != 0:
+		st.AddDef(node, name, DefGlobal)
+	default:
+		st.AddDef(node, name, DefNonlocal)
+		outer.AddDef(node, name, DefLocal)
+	}
+}
+
 // make a new temporary name
 func (st *SymTable) newTmpName(node ast.Ast) {
 	st.TmpName++
@@ -396,6 +432,7 @@ func (st *SymTable) parseComprehension(Ast ast.Ast, scopeName string, generators
 	// Create comprehension scope for the rest
 	stNew := newSymTableBlock(Ast, FunctionBlock, scopeName, st)
 	stNew.Generator = isGenerator
+	stNew.Comprehension = true
 	// Outermost iter is received as an argument
 	id := ast.Identifier(fmt.Sprintf(".%d", 0))
 	stNew.AddDef(Ast, id, DefParam)

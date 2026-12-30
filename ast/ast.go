@@ -317,6 +317,14 @@ type AugAssign struct {
 	Value  Expr
 }
 
+// AnnAssign is target: annotation = value. Value is nil without a value.
+type AnnAssign struct {
+	StmtBase
+	Target     Expr
+	Annotation Expr
+	Value      Expr
+}
+
 type For struct {
 	StmtBase
 	Target Expr
@@ -558,6 +566,13 @@ func (o *Subscript) SetCtx(Ctx ExprContext) { o.Ctx = Ctx }
 
 var _ = SetCtxer((*Subscript)(nil))
 
+// NamedExpr is target := value
+type NamedExpr struct {
+	ExprBase
+	Target *Name
+	Value  Expr
+}
+
 type Starred struct {
 	ExprBase
 	Value Expr
@@ -710,6 +725,7 @@ var _ Stmt = (*Return)(nil)
 var _ Stmt = (*Delete)(nil)
 var _ Stmt = (*Assign)(nil)
 var _ Stmt = (*AugAssign)(nil)
+var _ Stmt = (*AnnAssign)(nil)
 var _ Stmt = (*For)(nil)
 var _ Stmt = (*While)(nil)
 var _ Stmt = (*If)(nil)
@@ -786,6 +802,7 @@ var ClassDefType = StmtBaseType.NewType("ClassDef", "ClassDef Node", nil, nil)
 var ReturnType = StmtBaseType.NewType("Return", "Return Node", nil, nil)
 var DeleteType = StmtBaseType.NewType("Delete", "Delete Node", nil, nil)
 var AssignType = StmtBaseType.NewType("Assign", "Assign Node", nil, nil)
+var AnnAssignType = StmtBaseType.NewType("AnnAssign", "AnnAssign Node", nil, nil)
 var AugAssignType = StmtBaseType.NewType("AugAssign", "AugAssign Node", nil, nil)
 var ForType = StmtBaseType.NewType("For", "For Node", nil, nil)
 var WhileType = StmtBaseType.NewType("While", "While Node", nil, nil)
@@ -827,6 +844,7 @@ var NameConstantType = ExprBaseType.NewType("NameConstant", "NameConstant Node",
 var EllipsisType = ExprBaseType.NewType("Ellipsis", "Ellipsis Node", nil, nil)
 var AttributeType = ExprBaseType.NewType("Attribute", "Attribute Node", nil, nil)
 var SubscriptType = ExprBaseType.NewType("Subscript", "Subscript Node", nil, nil)
+var NamedExprType = ExprBaseType.NewType("NamedExpr", "NamedExpr Node", nil, nil)
 var StarredType = ExprBaseType.NewType("Starred", "Starred Node", nil, nil)
 var NameType = ExprBaseType.NewType("Name", "Name Node", nil, nil)
 var ListType = ExprBaseType.NewType("List", "List Node", nil, nil)
@@ -859,6 +877,7 @@ func (o *ClassDef) Type() *py.Type      { return ClassDefType }
 func (o *Return) Type() *py.Type        { return ReturnType }
 func (o *Delete) Type() *py.Type        { return DeleteType }
 func (o *Assign) Type() *py.Type        { return AssignType }
+func (o *AnnAssign) Type() *py.Type     { return AnnAssignType }
 func (o *AugAssign) Type() *py.Type     { return AugAssignType }
 func (o *For) Type() *py.Type           { return ForType }
 func (o *While) Type() *py.Type         { return WhileType }
@@ -898,6 +917,7 @@ func (o *NameConstant) Type() *py.Type  { return NameConstantType }
 func (o *Ellipsis) Type() *py.Type      { return EllipsisType }
 func (o *Attribute) Type() *py.Type     { return AttributeType }
 func (o *Subscript) Type() *py.Type     { return SubscriptType }
+func (o *NamedExpr) Type() *py.Type     { return NamedExprType }
 func (o *Starred) Type() *py.Type       { return StarredType }
 func (o *Name) Type() *py.Type          { return NameType }
 func (o *List) Type() *py.Type          { return ListType }

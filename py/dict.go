@@ -27,7 +27,7 @@ dict(**kwargs) -> new dictionary initialized with the name=value pairs
 var (
 	StringDictType = NewTypeX("dict", dictDoc, DictNew, nil)
 	DictType       = StringDictType
-	expectingDict  = ExceptionNewf(TypeError, "a dict is required")
+	expectingDict  = NewSharedException(TypeError, "a dict is required")
 )
 
 // Mapping is a dict: a *Dict or a StringDict.
@@ -122,6 +122,10 @@ func init() {
 		return value, d.Set(args[0], value)
 	})
 	method("clear", "clear() -> remove all items", 0, 0, func(d Mapping, args Tuple) (Object, error) {
+		if d, ok := d.(*Dict); ok {
+			d.Clear()
+			return None, nil
+		}
 		for _, key := range d.Keys() {
 			if _, err := d.Delete(key); err != nil {
 				return nil, err
@@ -133,6 +137,7 @@ func init() {
 		out := NewDict()
 		return out, updateMapping(out, d)
 	})
+	StringDictType.Dict["fromkeys"] = dictFromKeys
 	StringDictType.Dict["update"] = MustNewMethod("update", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
 		d, ok := self.(Mapping)
 		if !ok {
@@ -150,6 +155,27 @@ func init() {
 	}, 0, "update([other], **kwargs) -> add the items of other, a dict or (key, value) pairs")
 }
 
+var dictFromKeys = &ClassMethod{Callable: MustNewMethod("fromkeys", func(self Object, args Tuple) (Object, error) {
+	if err := checkArgs("fromkeys", args, 1, 2); err != nil {
+		return nil, err
+	}
+	var value Object = None
+	if len(args) == 2 {
+		value = args[1]
+	}
+	items, err := SequenceTuple(args[0])
+	if err != nil {
+		return nil, err
+	}
+	out := NewDict()
+	for _, key := range items {
+		if err := out.Set(key, value); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}, 0, "fromkeys(iterable, value=None) -> a new dict with the keys of iterable")}
+
 // checkArgs returns a TypeError when a method does not have min to max arguments.
 func checkArgs(name string, args Tuple, min, max int) error {
 	switch {
@@ -163,6 +189,13 @@ func checkArgs(name string, args Tuple, min, max int) error {
 
 // updateMapping adds the items of a dict, or of a sequence of pairs.
 func updateMapping(d Mapping, from Object) error {
+	if class := classOf(from); class != nil && class.Lookup("keys") != nil {
+		m, err := MakeMapping(from)
+		if err != nil {
+			return err
+		}
+		from = m
+	}
 	if m, ok := from.(Mapping); ok {
 		for _, key := range m.Keys() {
 			value, _, err := m.Get(key)
@@ -196,10 +229,41 @@ func updateMapping(d Mapping, from Object) error {
 	return err
 }
 
+// MakeMapping returns a dict, or makes one of an instance that has keys() and __getitem__.
+func MakeMapping(v Object) (Mapping, error) {
+	if m, ok := v.(Mapping); ok {
+		return m, nil
+	}
+	if class := classOf(v); class != nil && class.Lookup("keys") != nil {
+		res, _, err := TypeCall0(v, "keys")
+		if err != nil {
+			return nil, err
+		}
+		keys, err := SequenceTuple(res)
+		if err != nil {
+			return nil, err
+		}
+		out := NewDict()
+		for _, key := range keys {
+			value, err := GetItem(v, key)
+			if err != nil {
+				return nil, err
+			}
+			if err := out.Set(key, value); err != nil {
+				return nil, err
+			}
+		}
+		return out, nil
+	}
+	return nil, ExceptionNewf(TypeError, "'%s' object is not a mapping", v.Type().Name)
+}
+
 // Dict is a dict with all kinds of keys, which keeps their order.
 type Dict struct {
 	entries []dictEntry
 	index   map[interface{}]int // position in entries by hashKey
+	loose   map[looseKey][]int  // positions of the keys that have to be compared
+	count   int
 }
 
 type dictEntry struct {
@@ -213,11 +277,11 @@ func NewDict() *Dict { return &Dict{index: map[interface{}]int{}} }
 func (d *Dict) Type() *Type { return StringDictType }
 
 // Len returns the number of items.
-func (d *Dict) Len() int { return len(d.index) }
+func (d *Dict) Len() int { return d.count }
 
 // Keys returns the keys in the order they were added.
 func (d *Dict) Keys() []Object {
-	keys := make([]Object, 0, len(d.index))
+	keys := make([]Object, 0, d.count)
 	for _, entry := range d.entries {
 		if entry.key != nil {
 			keys = append(keys, entry.key)
@@ -226,51 +290,97 @@ func (d *Dict) Keys() []Object {
 	return keys
 }
 
+// find returns the position of a key, or -1.
+func (d *Dict) find(key Object) (hash interface{}, i int, err error) {
+	hash, err = hashKey(key)
+	if err != nil {
+		return nil, -1, err
+	}
+	loose, ok := hash.(looseKey)
+	if !ok {
+		if i, ok := d.index[hash]; ok {
+			return hash, i, nil
+		}
+		return hash, -1, nil
+	}
+	for _, i := range append([]int(nil), d.loose[loose]...) {
+		other := d.entries[i].key
+		if isSame(other, key) {
+			return hash, i, nil
+		}
+		equal, err := containerEq(other, key)
+		if err != nil {
+			return nil, -1, err
+		}
+		// The __eq__ of a script can change the dict.
+		if i >= len(d.entries) || d.entries[i].key == nil || !Is(d.entries[i].key, other) {
+			return nil, -1, ExceptionNewf(RuntimeError, "dictionary changed during a comparison of its keys")
+		}
+		if equal {
+			return hash, i, nil
+		}
+	}
+	return hash, -1, nil
+}
+
 // Get returns the value of a key.
 func (d *Dict) Get(key Object) (Object, bool, error) {
-	hash, err := hashKey(key, 0)
-	if err != nil {
+	_, i, err := d.find(key)
+	if err != nil || i < 0 {
 		return nil, false, err
-	}
-	i, ok := d.index[hash]
-	if !ok {
-		return nil, false, nil
 	}
 	return d.entries[i].value, true, nil
 }
 
 // Set sets the value of a key.
 func (d *Dict) Set(key, value Object) error {
-	hash, err := hashKey(key, 0)
+	hash, i, err := d.find(key)
 	if err != nil {
 		return err
 	}
-	if i, ok := d.index[hash]; ok {
+	if i >= 0 {
 		d.entries[i].value = value
 		return nil
 	}
-	d.index[hash] = len(d.entries)
+	if loose, ok := hash.(looseKey); ok {
+		if d.loose == nil {
+			d.loose = map[looseKey][]int{}
+		}
+		d.loose[loose] = append(d.loose[loose], len(d.entries))
+	} else {
+		d.index[hash] = len(d.entries)
+	}
 	d.entries = append(d.entries, dictEntry{key, value})
+	d.count++
 	return nil
 }
 
 // Delete removes a key, and reports whether it was there.
 func (d *Dict) Delete(key Object) (bool, error) {
-	hash, err := hashKey(key, 0)
-	if err != nil {
+	hash, i, err := d.find(key)
+	if err != nil || i < 0 {
 		return false, err
 	}
-	i, ok := d.index[hash]
-	if !ok {
-		return false, nil
+	if loose, ok := hash.(looseKey); ok {
+		var others []int
+		for _, other := range d.loose[loose] {
+			if other != i {
+				others = append(others, other)
+			}
+		}
+		if d.loose[loose] = others; others == nil {
+			delete(d.loose, loose)
+		}
+	} else {
+		delete(d.index, hash)
 	}
-	delete(d.index, hash)
 	d.entries[i] = dictEntry{}
+	d.count--
 
 	// Close the gaps when half of the entries is deleted.
-	if len(d.entries) >= 16 && len(d.index) <= len(d.entries)/2 {
-		moved := make(map[int]int, len(d.index))
-		entries := make([]dictEntry, 0, len(d.index))
+	if len(d.entries) >= 16 && d.count <= len(d.entries)/2 {
+		moved := make(map[int]int, d.count)
+		entries := make([]dictEntry, 0, d.count)
 		for from, entry := range d.entries {
 			if entry.key != nil {
 				moved[from] = len(entries)
@@ -280,10 +390,18 @@ func (d *Dict) Delete(key Object) (bool, error) {
 		for hash, from := range d.index {
 			d.index[hash] = moved[from]
 		}
+		for _, positions := range d.loose {
+			for n, from := range positions {
+				positions[n] = moved[from]
+			}
+		}
 		d.entries = entries
 	}
 	return true, nil
 }
+
+// Clear removes all items, without looking for their keys.
+func (d *Dict) Clear() { *d = *NewDict() }
 
 // StringDict is a dictionary from string to object
 //
@@ -311,7 +429,7 @@ func (d StringDict) Keys() []Object {
 func (d StringDict) Get(key Object) (Object, bool, error) {
 	name, ok := key.(String)
 	if !ok {
-		_, err := hashKey(key, 0)
+		_, err := hashKey(key)
 		return nil, false, err
 	}
 	value, ok := d[string(name)]
@@ -553,3 +671,78 @@ func (v *DictView) M__repr__() (Object, error) {
 	}
 	return String(v.kind) + "(" + text.(String) + ")", nil
 }
+
+func (v *DictView) operator(other Object, fn func(a, b *Set) (*Set, error)) (Object, error) {
+	s, ok, err := otherSet(v)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return NotImplemented, nil
+	}
+	b, err := setItems(other)
+	if err != nil {
+		return nil, err
+	}
+	return fn(s, b)
+}
+
+func (v *DictView) M__and__(other Object) (Object, error) { return v.operator(other, (*Set).and) }
+func (v *DictView) M__or__(other Object) (Object, error)  { return v.operator(other, (*Set).or) }
+func (v *DictView) M__sub__(other Object) (Object, error) { return v.operator(other, (*Set).sub) }
+func (v *DictView) M__xor__(other Object) (Object, error) { return v.operator(other, (*Set).xor) }
+
+func (v *DictView) compare(other Object, fn func(s *Set, other Object) (Object, error)) (Object, error) {
+	s, ok, err := otherSet(v)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return NotImplemented, nil
+	}
+	return fn(s, other)
+}
+
+func (v *DictView) M__eq__(other Object) (Object, error) {
+	if v.kind == "dict_values" {
+		return NewBool(isSame(v, other)), nil
+	}
+	return v.compare(other, (*Set).M__eq__)
+}
+
+func (v *DictView) M__ne__(other Object) (Object, error) {
+	res, err := v.M__eq__(other)
+	if err != nil || res == NotImplemented {
+		return res, err
+	}
+	return NewBool(res == False), nil
+}
+
+func (v *DictView) M__le__(other Object) (Object, error) { return v.compare(other, (*Set).M__le__) }
+func (v *DictView) M__lt__(other Object) (Object, error) { return v.compare(other, (*Set).M__lt__) }
+func (v *DictView) M__ge__(other Object) (Object, error) { return v.compare(other, (*Set).M__ge__) }
+func (v *DictView) M__gt__(other Object) (Object, error) { return v.compare(other, (*Set).M__gt__) }
+
+func mergeDicts(a, b Object) (Object, error) {
+	x, ok := a.(Mapping)
+	if !ok {
+		return NotImplemented, nil
+	}
+	y, ok := b.(Mapping)
+	if !ok {
+		return NotImplemented, nil
+	}
+	out := NewDict()
+	if err := updateMapping(out, x); err != nil {
+		return nil, err
+	}
+	return out, updateMapping(out, y)
+}
+
+func (d *Dict) M__or__(other Object) (Object, error)  { return mergeDicts(d, other) }
+func (d *Dict) M__ror__(other Object) (Object, error) { return mergeDicts(other, d) }
+func (d *Dict) M__ior__(other Object) (Object, error) { return d, updateMapping(d, other) }
+
+func (d StringDict) M__or__(other Object) (Object, error)  { return mergeDicts(d, other) }
+func (d StringDict) M__ror__(other Object) (Object, error) { return mergeDicts(other, d) }
+func (d StringDict) M__ior__(other Object) (Object, error) { return d, updateMapping(d, other) }

@@ -10,7 +10,9 @@ import (
 	"context"
 	"math/big"
 	"math/bits"
+	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // DefaultMaxDepth is how deep calls can be nested when ContextOpts.MaxDepth is 0.
@@ -185,6 +187,14 @@ func sizeOf(v Object) int64 {
 		return int64(len(x.Items)) * objectSize
 	case *BigInt:
 		return int64((*big.Int)(x).BitLen() / 8)
+	case *Set:
+		return int64(x.dict.Len()) * entrySize
+	case *FrozenSet:
+		return int64(x.dict.Len()) * entrySize
+	case Mapping:
+		return int64(x.Len()) * entrySize
+	case *DictView:
+		return int64(x.dict.Len()) * entrySize
 	}
 	return 0
 }
@@ -354,6 +364,7 @@ func (l *Limits) Call(fn Object, args Tuple, kwargs StringDict) error {
 	switch f := fn.(type) {
 	case *BoundMethod:
 		if method, ok := f.Method.(*Method); ok {
+			args = sizeArgument(method.Name, args, kwargs)
 			return l.callMethod(f.Self, method.Name, args)
 		}
 	case *Type:
@@ -363,8 +374,16 @@ func (l *Limits) Call(fn Object, args Tuple, kwargs StringDict) error {
 		if n, ok := args[0].(Int); ok && f == BytesType {
 			return l.Alloc(int64(n))
 		}
-		if f == ListType || f == TupleType {
+		switch f {
+		case ListType, TupleType:
 			return l.Alloc(sizeOf(args[0]))
+		case DictType, SetType, FrozenSetType:
+			size := sizeOf(args[0])
+			switch args[0].(type) {
+			case *List, Tuple:
+				size *= entrySize / objectSize
+			}
+			return l.Alloc(size)
 		}
 	case *Method:
 		if f.self != nil {
@@ -382,6 +401,7 @@ func (l *Limits) Call(fn Object, args Tuple, kwargs StringDict) error {
 			return nil
 		}
 		if f.unbound {
+			args = append(args[:1:1], sizeArgument(f.Name, args[1:], kwargs)...)
 			return l.callMethod(args[0], f.Name, args[1:])
 		}
 		switch f.Name {
@@ -408,6 +428,15 @@ func (l *Limits) Call(fn Object, args Tuple, kwargs StringDict) error {
 		}
 	}
 	return nil
+}
+
+// sizeArgument adds the argument for the size of the result when it is given by name.
+func sizeArgument(method string, args Tuple, kwargs StringDict) Tuple {
+	name := map[string]string{"expandtabs": "tabsize", "to_bytes": "length", "from_bytes": "bytes"}[method]
+	if name == "" || len(args) > 0 || kwargs[name] == nil {
+		return args
+	}
+	return Tuple{kwargs[name]}
 }
 
 func (l *Limits) callMethod(self Object, name string, args Tuple) error {
@@ -439,8 +468,27 @@ func (l *Limits) callMethod(self Object, name string, args Tuple) error {
 	case String:
 		return l.callString(self, name, args)
 	case Bytes:
-		if name == "replace" {
+		switch name {
+		case "replace":
 			return l.replace(string(self), args)
+		case "decode", "hex":
+			return l.allocTimes(3, int64(len(self)))
+		}
+	case Int, Bool, *BigInt:
+		if name == "to_bytes" && len(args) > 0 {
+			if length, ok := args[0].(Int); ok {
+				return l.Alloc(int64(length))
+			}
+		}
+	case *Type:
+		// from_bytes and fromkeys are methods of a class
+		if len(args) > 0 {
+			switch name {
+			case "from_bytes":
+				return l.checkInt(8 * sizeOf(args[0]))
+			case "fromkeys":
+				return l.Alloc(sizeOf(args[0]) / objectSize * entrySize)
+			}
 		}
 	case *List:
 		switch name {
@@ -453,16 +501,62 @@ func (l *Limits) callMethod(self Object, name string, args Tuple) error {
 		case "append", "insert":
 			return l.Alloc(2 * objectSize)
 		}
-	case *Set:
-		if name == "add" {
+	case *Set, *FrozenSet:
+		switch name {
+		case "add":
 			return l.Alloc(entrySize)
+		case "copy", "union", "symmetric_difference", "difference", "intersection":
+			if err := l.Alloc(sizeOf(self)); err != nil {
+				return err
+			}
+			return l.allocItems(args)
+		case "update", "symmetric_difference_update":
+			return l.allocItems(args)
 		}
 	case Mapping:
-		if name == "setdefault" {
+		switch name {
+		case "setdefault":
 			return l.Alloc(entrySize)
+		case "copy":
+			return l.Alloc(sizeOf(self))
+		case "update":
+			return l.allocItems(args)
 		}
 	}
 	return nil
+}
+
+// allocItems counts the items of values that are added to a dict or set.
+func (l *Limits) allocItems(values []Object) error {
+	for _, value := range values {
+		size := sizeOf(value)
+		switch value.(type) {
+		case *List, Tuple:
+			size *= entrySize / objectSize
+		}
+		if err := l.Alloc(size); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Combine counts the memory of the operators of dicts and sets, such as a | b, before
+// they are calculated. For a |= b only the items of b are added.
+func (l *Limits) Combine(a, b Object, inplace bool) error {
+	if !l.limitsMemory() {
+		return nil
+	}
+	switch a.(type) {
+	case *Set, Mapping:
+		if inplace {
+			return l.allocItems(Tuple{b})
+		}
+	case *FrozenSet, *DictView:
+	default:
+		return nil
+	}
+	return l.allocItems(Tuple{a, b})
 }
 
 func (l *Limits) callString(self String, name string, args Tuple) error {
@@ -497,7 +591,30 @@ func (l *Limits) callString(self String, name string, args Tuple) error {
 				return l.allocTimes(4, int64(width))
 			}
 		}
-	case "split", "splitlines":
+	case "expandtabs":
+		size := int64(8)
+		if len(args) > 0 {
+			if n, ok := args[0].(Int); ok {
+				size = int64(n)
+			}
+		}
+		if err := l.allocTimes(size, int64(strings.Count(string(self), "\t"))); err != nil {
+			return err
+		}
+		return l.Alloc(int64(len(self)))
+	case "translate":
+		size := int64(utf8.UTFMax)
+		if len(args) > 0 {
+			if table, ok := args[0].(*Dict); ok {
+				for _, entry := range table.entries {
+					if n := sizeOf(entry.value); n > size {
+						size = n
+					}
+				}
+			}
+		}
+		return l.allocTimes(size, int64(len(self)))
+	case "split", "rsplit", "splitlines":
 		return l.allocTimes(objectSize, int64(len(self)))
 	default:
 		return l.Alloc(int64(len(self)))
@@ -540,6 +657,31 @@ func (l *Limits) Watch(v Object) {
 	case *CallIterator:
 		x.limits = l
 	}
+}
+
+// Result counts the memory of a new dict or set that is made of an iterator, such as
+// set(range(9)). How large it is, is not known before the call.
+func (l *Limits) Result(fn Object, args Tuple, res Object) error {
+	if !l.limitsMemory() || len(args) == 0 || sizeOf(args[0]) > 0 {
+		return nil
+	}
+	switch f := fn.(type) {
+	case *Type:
+		if f != DictType && f != SetType && f != FrozenSetType {
+			return nil
+		}
+	case *BoundMethod:
+		if method, ok := f.Method.(*Method); !ok || method.Name != "fromkeys" {
+			return nil
+		}
+	case *Method:
+		if f.Name != "fromkeys" {
+			return nil
+		}
+	default:
+		return nil
+	}
+	return l.Alloc(sizeOf(res))
 }
 
 // Build counts the memory of a new container with count items.

@@ -106,12 +106,18 @@ When a limit is reached, `err` is the error of the Go context or a
 
 ## Differences with CPython
 
-Added since Python 3.4: f-strings, `_` in formats, and dicts that keep their order.
+Added since Python 3.4: f-strings, `[*a, *b]`, `{**a}`, `f(*a, *b)`, `1_000`, `:=`,
+annotations of variables, `|` for dicts, dicts that keep their order, and the newer
+methods of `str`, `int`, `dict`, `set` and `math`.
 Not supported:
 
-  * `[*a, *b]`, `{**a}`, `1_000`, `:=`, `match`, `async` and annotations of variables
+  * `match`, `async`, `@` as an operator, `def f(a, /)`, metaclasses and `__slots__`
   * classes that extend a built-in type other than an exception, such as `class A(list)`
-  * `__hash__`: an instance is only the same key as itself
+  * `__annotations__`: the annotations of variables are not evaluated
+  * `list[int]` and `int | str` as types, also not in the annotations of a function
+  * an instance with its own `__hash__` as the same key as a `str` or a number
+  * generators that are not finished are not closed by themselves, so their `finally`
+    only runs after `close()`
   * reading an int of more than 262144 digits, `int()` gives a `ValueError`
   * the same random numbers as CPython after `random.seed()`
 

@@ -1,0 +1,45 @@
+['a,b', 'c'] [' a  b', 'c'] ['a', 'b', 'c'] ['a,b'] [''] [] [' a b'] ['a', 'b', 'c']
+a       bc      d a   bc
+x   y ab
+3 1 3 -1 3 ('a.b', '.', 'c') ('', '', 'abc')
+xy ZZc 12c
+True False False True False False False True False True
+fix pre x strasse 1 2
+b'\xc3\xa9\xe2\x82\xac' b'abc' b'\xe9' b'??' b'x' é ÿ a�b a abc 616200 b'ab\x00'
+UnicodeEncodeError
+UnicodeDecodeError
+unknown encoding: nope
+0 0 0 0 0 0 1 0 (0, 1) True b'\x00' True b'\x00\x00' True b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' True b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' True b'' True 
+1 1 1 1 0 1 1 1 (1, 1) True b'\x01' True b'\x01\x00' True b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01' True b'\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' True OE 
+-1 1 1 -1 0 -1 1 -1 (-1, 1) True b'\xff' True b'\xff\xff' True OE b'\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff' True OE 
+5 3 2 5 0 5 1 5 (5, 1) True b'\x05' True b'\x05\x00' True b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05' True b'\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' True OE 
+255 8 8 255 0 255 1 255 (255, 1) True OE b'\xff\x00' True b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff' True b'\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' True OE 
+256 9 1 256 0 256 1 256 (256, 1) True OE b'\x00\x01' True b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00' True b'\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' True OE 
+-128 8 1 -128 0 -128 1 -128 (-128, 1) True b'\x80' True b'\x80\xff' True OE b'\x80\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff' True OE 
+-129 8 2 -129 0 -129 1 -129 (-129, 1) True OE b'\x7f\xff' True OE b'\x7f\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff' True OE 
+1180591620717411303424 71 1 1180591620717411303424 0 1180591620717411303424 1 1180591620717411303424 (1180591620717411303424, 1) True OE OE b'\x00\x00\x00@\x00\x00\x00\x00\x00\x00\x00\x00' True b'\x00\x00\x00\x00\x00\x00\x00\x00@\x00\x00\x00' True OE 
+-1180591620717411303424 71 1 -1180591620717411303424 0 -1180591620717411303424 1 -1180591620717411303424 (-1180591620717411303424, 1) True OE OE OE b'\x00\x00\x00\x00\x00\x00\x00\x00\xc0\xff\xff\xff' True OE 
+True 1 1 1 0 1 1 1 (1, 1) True b'\x01' True b'\x01\x00' True b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01' True b'\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' True OE 
+b'\x05' 258 0 -1 b'\x03\x00'
+6 0 2 12 1 0 1180591620717411303424 6
+10 0 100891344545564193334812497256 166666666666666666661666666666666666666700000000000000000000 20 120 0 9999999999999999999900000000000000000000 1 1504
+4 100000000000000000000 6 5.0 1 10 620448401733239439360000
+True False True True True False
+inf -inf nan 6.283185307179586 3.0 1024.0 5.0 3.0 0.0 3.0 -1.0 1.0
+1.0000000000000002 -5e-324 1.000000000000001 -1.5e-323 1.0 2.220446049250313e-16 5e-324 1.487016908477783e+284 inf 11 1.0 9.0
+ValueError
+ValueError
+ValueError
+TypeError
+ValueError
+ValueError
+OverflowError
+ValueError
+(1, 2) (2.0, 1.5) (3, 2) True True int
+{'x': 1} {'x': 1}
+2 None
+[3, 9] True
+{'a': 1, 'b': 2, 'c': 3} True {('a', 1)} {1, 3} {4} True
+TE
+frozenset({2}) frozenset({1, 2}) True True {frozenset({1})}
+5 {0, 1, 2, 7} {0, 1, 2} {0: 0, 1: 0}

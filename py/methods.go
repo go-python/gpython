@@ -244,17 +244,6 @@ func init() {
 		}
 		return res, err
 	})
-	stringMethod("rfind", "rfind(sub) -> the highest index of sub, or -1", 1, 1, func(s String, args Tuple) (Object, error) {
-		sub, err := textArg("rfind()", args[0])
-		if err != nil {
-			return nil, err
-		}
-		i := strings.LastIndex(string(s), sub)
-		if i < 0 {
-			return Int(-1), nil
-		}
-		return Int(s[:i].len()), nil
-	})
 	stringMethod("partition", "partition(sep) -> (before, sep, after)", 1, 1, func(s String, args Tuple) (Object, error) {
 		sep, err := textArg("partition()", args[0])
 		if err != nil {

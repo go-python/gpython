@@ -64,6 +64,12 @@ func TestDeadline(t *testing.T) {
 		"method":       "class A:\n  def __eq__(s, o):\n    while True: pass\nA() == 1",
 		"in str":       "class A:\n  def __str__(s):\n    while True: pass\nprint(A())",
 		"exec":         "exec('while True: pass')",
+		"hash":         "class A:\n  def __hash__(s):\n    while True: pass\n{A(): 1}",
+		"descriptor":   "class D:\n  def __get__(s, o, t):\n    while True: pass\nclass A: x = D()\nA().x",
+		"close":        "def f():\n  try: yield 1\n  finally:\n    while True: pass\nx = f()\nnext(x)\nx.close()",
+		"translate":    "class T:\n  def __getitem__(s, i):\n    while True: pass\n'a'.translate(T())",
+		"set update":   "s = set()\ns.update(iter(int, 1))",
+		"sumprod":      "import math\nmath.sumprod(iter(int, 1), iter(int, 1))",
 	} {
 		source := source
 		t.Run(name, func(t *testing.T) {
@@ -114,13 +120,28 @@ func TestMemory(t *testing.T) {
 		"list of range":   "list(range(10**12))",
 		"set":             "set(range(10**12))",
 		"objects":         "class A: pass\nl = [A() for i in range(10**12)]",
+		"unpack":          "[*range(10**12)]",
+		"unpack call":     "print(*range(10**12), *range(10**12))",
+		"unpack dict":     "d = {i: i for i in range(1000)}\na = []\nwhile True: a.append({**d})",
+		"dict or":         "d = {i: i for i in range(1000)}\na = []\nwhile True: a.append(d | d)",
+		"set or":          "d = {i for i in range(1000)}\na = []\nwhile True: a.append(d | d)",
+		"fromkeys":        "a = []\nwhile True: a.append(dict.fromkeys(range(1000)))",
+		"dir":             "class A:\n  def __dir__(s): return range(10**12)\ndir(A())",
+		"to_bytes":        "(1).to_bytes(10**12, 'big')",
+		"to_bytes name":   "(1).to_bytes(length=10**12)",
+		"expandtabs":      "('\\t' * 10**5).expandtabs(10**6)",
+		"translate":       "('a' * 10**5).translate({97: 'b' * 10**5})",
+		"comb":            "import math\nmath.comb(10**9, 10**8)",
+		"perm":            "import math\nmath.perm(10**9, 10**8)",
+		"prod":            "import math\nmath.prod(range(1, 10**9))",
+		"lcm":             "import math\nmath.lcm(*range(1, 10**5))",
 		"except":          "try: 'a' * 10**12\nexcept: pass\nprint('no')",
 	} {
 		source := source
 		t.Run(name, func(t *testing.T) {
 			maxAlloc := int64(32 << 20)
 			switch name {
-			case "append", "dict", "comprehension", "list of range", "set", "objects":
+			case "append", "dict", "comprehension", "list of range", "set", "objects", "unpack", "unpack call", "dir":
 				maxAlloc = 4 << 20 // These grow by one at a time, which is slow with -race
 			}
 			out, err := run(t, source, py.ContextOpts{MaxAlloc: maxAlloc})
@@ -314,6 +335,11 @@ func TestGoFunction(t *testing.T) {
 func TestSyntaxErrors(t *testing.T) {
 	for _, source := range []string{
 		"f'{'", "f'}'", "f'{}'", "f'{a!x}'", "f'{a b}'", "f'{a:{b:{c}}}'", "f'{1' '}'", "f'a' b'b'", "f'{#}'",
+		"*a", "x = *a", "*a, *b = c", "[*x for x in y]", "{**a, *b}", "f(**a, *b)", "f(a=1, b)", "{1: 2, *a}",
+		"x := 1", "x = y := 1", "(x.y := 1)", "[x := 1 for x in y]", "class A: [x := 1 for y in z]", "f(a=x := 1)",
+		"x, y: int", "[x]: int = 1", "1: int", "x: int += 1",
+		"1_", "1__0", "0x_f_", "1_.5", "1e_5",
+		"def f(a=1, b): pass", "lambda a=1, b: 0",
 	} {
 		if _, err := run(t, source, py.ContextOpts{}); err == nil || !strings.Contains(err.Error(), "SyntaxError") {
 			t.Errorf("%s: got error %v", source, err)

@@ -586,13 +586,18 @@ func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Arg
 	// Defaults
 	c.Exprs(Args.Defaults)
 
-	// KwDefaults
+	// KwDefaults, which are nil for a name without one
+	kwdefaults := uint32(0)
 	if len(Args.KwDefaults) > len(Args.Kwonlyargs) {
 		panic("compile: more KwDefaults than Kwonlyargs")
 	}
 	for i := range Args.KwDefaults {
+		if Args.KwDefaults[i] == nil {
+			continue
+		}
 		c.LoadConst(py.String(Args.Kwonlyargs[i].Arg))
 		c.Expr(Args.KwDefaults[i])
+		kwdefaults++
 	}
 
 	// Annotations
@@ -621,7 +626,6 @@ func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Arg
 
 	// Make function or closure, leaving it on the stack
 	posdefaults := uint32(len(Args.Defaults))
-	kwdefaults := uint32(len(Args.KwDefaults))
 	args := uint32(posdefaults + (kwdefaults << 8) + (num_annotations << 16))
 	c.makeClosure(newC.Code, args, newC, newC.qualname)
 
@@ -1058,6 +1062,15 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 			}
 			c.Expr(target)
 		}
+	case *ast.AnnAssign:
+		// Target     Expr
+		// Annotation Expr
+		// Value      Expr
+		// The annotation is not used
+		if node.Value != nil {
+			c.Expr(node.Value)
+			c.Expr(node.Target)
+		}
 	case *ast.AugAssign:
 		// Target Expr
 		// Op     OperatorNumber
@@ -1390,6 +1403,10 @@ func (c *compiler) NameOp(name string, ctx ast.ExprContext) {
 // Call a function which is already on the stack with n arguments already on the stack
 func (c *compiler) callHelper(n int, Args []ast.Expr, Keywords []*ast.Keyword, Starargs ast.Expr, Kwargs ast.Expr) {
 	args := len(Args) + n
+	if needsUnpack(args, Args, Keywords) {
+		c.callUnpack(n, Args, Keywords, Starargs, Kwargs)
+		return
+	}
 	for i := range Args {
 		c.Expr(Args[i])
 	}
@@ -1535,6 +1552,14 @@ func (c *compiler) tupleOrList(op vm.OpCode, ctx ast.ExprContext, elts []ast.Exp
 		if !seen_star {
 			c.OpArg(vm.UNPACK_SEQUENCE, uint32(n))
 		}
+	}
+	if ctx == ast.Load && hasStarred(elts) {
+		if op == vm.BUILD_LIST {
+			c.unpack(vm.BUILD_LIST_UNPACK, elts)
+		} else {
+			c.unpack(vm.BUILD_TUPLE_UNPACK, elts)
+		}
+		return
 	}
 	c.Exprs(elts)
 	if ctx == ast.Load {
@@ -1738,6 +1763,12 @@ func (c *compiler) Expr(expr ast.Expr) {
 		if n != len(node.Values) {
 			panic("compile: Dict keys and values differing sizes")
 		}
+		for _, key := range node.Keys {
+			if key == nil {
+				c.unpackMaps(vm.BUILD_MAP_UNPACK, node.Keys, node.Values)
+				return
+			}
+		}
 		c.OpArg(vm.BUILD_MAP, uint32(n))
 		for i := range node.Keys {
 			c.Expr(node.Values[i])
@@ -1746,6 +1777,10 @@ func (c *compiler) Expr(expr ast.Expr) {
 		}
 	case *ast.Set:
 		// Elts []Expr
+		if hasStarred(node.Elts) {
+			c.unpack(vm.BUILD_SET_UNPACK, node.Elts)
+			return
+		}
 		c.Exprs(node.Elts)
 		c.OpArg(vm.BUILD_SET, uint32(len(node.Elts)))
 	case *ast.ListComp:
@@ -1923,8 +1958,14 @@ func (c *compiler) Expr(expr ast.Expr) {
 			// by tupleOrList: is that okay?
 			c.panicSyntaxErrorf(node, "starred assignment target must be in a list or tuple")
 		default:
-			c.panicSyntaxErrorf(node, "can use starred expression only as assignment target")
+			c.panicSyntaxErrorf(node, "can't use starred expression here")
 		}
+	case *ast.NamedExpr:
+		// Target *Name
+		// Value  Expr
+		c.Expr(node.Value)
+		c.Op(vm.DUP_TOP)
+		c.Expr(node.Target)
 	case *ast.Name:
 		// Id  Identifier
 		// Ctx ExprContext

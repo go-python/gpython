@@ -51,13 +51,10 @@ func (s *Super) M__getattribute__(name string) (Object, error) {
 			if !ok {
 				continue
 			}
-			if getter, ok := value.(I__get__); ok {
-				if s.self == Object(s.owner) {
-					return getter.M__get__(None, s.owner)
-				}
-				return getter.M__get__(s.self, s.owner)
+			if s.self == Object(s.owner) {
+				return readAttr(value, None, s.owner)
 			}
-			return value, nil
+			return readAttr(value, s.self, s.owner)
 		}
 	}
 	if name == "__init__" {

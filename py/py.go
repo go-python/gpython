@@ -28,6 +28,9 @@ var (
 	// Set in vm/eval.go - to avoid circular import
 	VmEvalCode func(ctx Context, code *Code, globals, locals StringDict, args []Object, kws StringDict, defs []Object, kwdefs StringDict, closure Tuple) (retval Object, err error)
 	VmRunFrame func(frame *Frame) (res Object, err error)
+
+	// VmYieldFrom returns the iterator that a frame waits for in a yield from, or nil
+	VmYieldFrom func(frame *Frame) Object
 )
 
 // Called to create a new instance of class cls. __new__() is a static method (special-cased so you need not declare it as such) that takes the class of which an instance was requested as its first argument. The remaining arguments are those passed to the object constructor expression (the call to the class). The return value of __new__() should be the new object instance (usually an instance of cls).

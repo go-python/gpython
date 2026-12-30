@@ -71,8 +71,8 @@ OverflowError.  In all other circumstances a value should be
 returned.
 */
 var (
-	EDOM   = py.ExceptionNewf(py.ValueError, "math domain error")
-	ERANGE = py.ExceptionNewf(py.OverflowError, "math range error")
+	EDOM   = py.NewSharedException(py.ValueError, "math domain error")
+	ERANGE = py.NewSharedException(py.OverflowError, "math range error")
 )
 
 // isFinite is true if x is not Nan or +/-Inf
@@ -1073,6 +1073,13 @@ const math_fmod_doc = `fmod(x, y)
 Return fmod(x, y), according to platform C.  x % y may differ.`
 
 func math_hypot(self py.Object, args py.Tuple) (py.Object, error) {
+	if len(args) != 2 {
+		coordinates, err := floats(limitsOf(self), args)
+		if err != nil {
+			return nil, err
+		}
+		return length(coordinates)
+	}
 	var ox, oy py.Object
 	var r, x, y float64
 	err := py.UnpackTuple(args, nil, "hypot", 2, 2, &ox, &oy)
@@ -1107,8 +1114,8 @@ func math_hypot(self py.Object, args py.Tuple) (py.Object, error) {
 	return py.Float(r), nil
 }
 
-const math_hypot_doc = `hypot(x, y)
-Return the Euclidean distance, sqrt(x*x + y*y).`
+const math_hypot_doc = `hypot(*coordinates)
+Return the Euclidean distance, sqrt(x*x + y*y) for two coordinates.`
 
 /*
 pow can't use math_2, but needs its own wrapper: the problem is
@@ -1365,10 +1372,13 @@ func init() {
 			Doc:   math_doc,
 			Flags: py.ShareModule,
 		},
-		Methods: methods,
+		Methods: append(methods, moreMethods()...),
 		Globals: py.StringDict{
-			"pi": py.Float(math.Pi),
-			"e":  py.Float(math.E),
+			"pi":  py.Float(math.Pi),
+			"e":   py.Float(math.E),
+			"tau": py.Float(2 * math.Pi),
+			"inf": py.Float(math.Inf(1)),
+			"nan": py.Float(math.NaN()),
 		},
 	})
 }

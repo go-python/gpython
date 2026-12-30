@@ -64,11 +64,20 @@ func init() {
 			if err := checkArgs(name, args, min, max); err != nil {
 				return nil, err
 			}
-			return fn(s, args)
+			res, err := fn(s, args)
+			if set, ok := res.(*Set); ok && err == nil && self.Type() == FrozenSetType {
+				return &FrozenSet{Set: *set}, nil
+			}
+			return res, err
 		}, 0, doc)
 		SetType.Dict[name] = m
 		switch name {
-		case "add", "remove", "discard", "pop", "clear", "update":
+		case "add", "remove", "discard", "pop", "clear", "update",
+			"intersection_update", "difference_update", "symmetric_difference_update":
+		case "copy":
+			FrozenSetType.Dict[name] = MustNewMethod(name, func(self Object, args Tuple) (Object, error) {
+				return self, checkArgs(name, args, 0, 0)
+			}, 0, doc)
 		default:
 			FrozenSetType.Dict[name] = m
 		}
@@ -98,7 +107,7 @@ func init() {
 		return None, nil
 	})
 	method("copy", "copy() -> a new set with the same values", 0, 0, func(s *Set, args Tuple) (Object, error) {
-		return s.combine(NewSet(), always, never), nil
+		return s.combine(NewSet(), always, never)
 	})
 	method("update", "update(*others) -> add the values of others", 0, many, func(s *Set, args Tuple) (Object, error) {
 		for _, arg := range args {
@@ -112,17 +121,41 @@ func init() {
 		}
 		return None, nil
 	})
-	combine := func(name, doc string, fn func(a, b *Set) *Set) {
-		method(name, doc, 0, many, func(s *Set, args Tuple) (Object, error) {
-			out := s.combine(NewSet(), always, never)
+	// change is for a method that changes the set itself.
+	change := func(name, doc string, max int, fn func(a, b *Set) (*Set, error)) {
+		method(name, doc, 0, max, func(s *Set, args Tuple) (Object, error) {
+			out := s
 			for _, arg := range args {
 				other, err := setItems(arg)
 				if err != nil {
 					return nil, err
 				}
-				out = fn(out, other)
+				if out, err = fn(out, other); err != nil {
+					return nil, err
+				}
 			}
-			return out, nil
+			s.dict = out.dict
+			return None, nil
+		})
+	}
+	change("intersection_update", "intersection_update(*others) -> keep the values that are in all sets", many, (*Set).and)
+	change("difference_update", "difference_update(*others) -> remove the values of others", many, (*Set).sub)
+	change("symmetric_difference_update", "symmetric_difference_update(other) -> keep the values that are in one of the sets", 1, (*Set).xor)
+
+	combine := func(name, doc string, fn func(a, b *Set) (*Set, error)) {
+		method(name, doc, 0, many, func(s *Set, args Tuple) (Object, error) {
+			out, err := s.combine(NewSet(), always, never)
+			for _, arg := range args {
+				var other *Set
+				if err == nil {
+					other, err = setItems(arg)
+				}
+				if err != nil {
+					return nil, err
+				}
+				out, err = fn(out, other)
+			}
+			return out, err
 		})
 	}
 	combine("union", "union(*others) -> the values that are in any of the sets", (*Set).or)
@@ -130,28 +163,27 @@ func init() {
 	combine("difference", "difference(*others) -> the values that are not in the others", (*Set).sub)
 	combine("symmetric_difference", "symmetric_difference(other) -> the values that are in one of the sets", (*Set).xor)
 
-	compare := func(name, doc string, fn func(a, b *Set) bool) {
+	compare := func(name, doc string, fn func(a, b *Set) (bool, error)) {
 		method(name, doc, 1, 1, func(s *Set, args Tuple) (Object, error) {
 			other, err := setItems(args[0])
 			if err != nil {
 				return nil, err
 			}
-			return NewBool(fn(s, other)), nil
+			ok, err := fn(s, other)
+			return NewBool(ok), err
 		})
 	}
 	compare("issubset", "issubset(other) -> whether all values are in other", (*Set).within)
-	compare("issuperset", "issuperset(other) -> whether all values of other are in this set", func(a, b *Set) bool { return b.within(a) })
-	compare("isdisjoint", "isdisjoint(other) -> whether no value is in both sets", func(a, b *Set) bool { return a.and(b).dict.Len() == 0 })
+	compare("issuperset", "issuperset(other) -> whether all values of other are in this set", func(a, b *Set) (bool, error) { return b.within(a) })
+	compare("isdisjoint", "isdisjoint(other) -> whether no value is in both sets", func(a, b *Set) (bool, error) {
+		common, err := a.and(b)
+		return err == nil && common.dict.Len() == 0, err
+	})
 }
 
 // Add an item to the set
 func (s *Set) Add(item Object) error {
 	return s.dict.Set(item, None)
-}
-
-func (s *Set) has(item Object) bool {
-	_, ok, _ := s.dict.Get(item)
-	return ok
 }
 
 func always(bool) bool  { return true }
@@ -161,33 +193,38 @@ func only(in bool) bool { return !in }
 
 // combine makes a set of the items of s for which mine is true, and the items of
 // other for which theirs is true. They are called with whether the item is in the other set.
-func (s *Set) combine(other *Set, mine, theirs func(bool) bool) *Set {
+func (s *Set) combine(other *Set, mine, theirs func(bool) bool) (*Set, error) {
 	out := NewSet()
-	for _, item := range s.dict.Keys() {
-		if mine(other.has(item)) {
-			_ = out.Add(item)
+	add := func(from, other *Set, wanted func(bool) bool) error {
+		for _, item := range from.dict.Keys() {
+			_, ok, err := other.dict.Get(item)
+			if err == nil && wanted(ok) {
+				err = out.Add(item)
+			}
+			if err != nil {
+				return err
+			}
 		}
+		return nil
 	}
-	for _, item := range other.dict.Keys() {
-		if theirs(s.has(item)) {
-			_ = out.Add(item)
-		}
+	if err := add(s, other, mine); err != nil {
+		return nil, err
 	}
-	return out
+	return out, add(other, s, theirs)
 }
 
-func (s *Set) and(b *Set) *Set { return s.combine(b, both, never) }
-func (s *Set) or(b *Set) *Set  { return s.combine(b, always, always) }
-func (s *Set) sub(b *Set) *Set { return s.combine(b, only, never) }
-func (s *Set) xor(b *Set) *Set { return s.combine(b, only, only) }
+func (s *Set) and(b *Set) (*Set, error) { return s.combine(b, both, never) }
+func (s *Set) or(b *Set) (*Set, error)  { return s.combine(b, always, always) }
+func (s *Set) sub(b *Set) (*Set, error) { return s.combine(b, only, never) }
+func (s *Set) xor(b *Set) (*Set, error) { return s.combine(b, only, only) }
 
-func (s *Set) within(other *Set) bool {
+func (s *Set) within(other *Set) (bool, error) {
 	for _, item := range s.dict.Keys() {
-		if !other.has(item) {
-			return false
+		if _, ok, err := other.dict.Get(item); err != nil || !ok {
+			return false, err
 		}
 	}
-	return true
+	return true, nil
 }
 
 // SetNew
@@ -207,6 +244,7 @@ var FrozenSetType = NewTypeX("frozenset", "frozenset() -> empty frozenset object
 
 type FrozenSet struct {
 	Set
+	hash *int64 // nil until it is needed
 }
 
 // FrozenSetNew
@@ -257,54 +295,149 @@ func (s *Set) M__iter__() (Object, error) { return NewIterator(Tuple(s.dict.Keys
 
 func (s *Set) M__contains__(item Object) (Object, error) { return mappingContains(s.dict, item) }
 
-func (s *Set) operator(other Object, fn func(a, b *Set) Object) (Object, error) {
-	switch b := other.(type) {
+// otherSet returns the set of a value that can be used with an operator of a set.
+func otherSet(v Object) (*Set, bool, error) {
+	switch b := v.(type) {
 	case *Set:
-		return fn(s, b), nil
+		return b, true, nil
 	case *FrozenSet:
-		return fn(s, &b.Set), nil
+		return &b.Set, true, nil
+	case *DictView:
+		if b.kind == "dict_values" {
+			return nil, false, nil
+		}
+		s, err := SequenceSet(b)
+		return s, true, err
 	}
-	return NotImplemented, nil
+	return nil, false, nil
 }
 
-func (s *Set) M__and__(other Object) (Object, error) {
-	return s.operator(other, func(a, b *Set) Object { return a.and(b) })
+func (s *Set) operator(other Object, fn func(a, b *Set) (*Set, error)) (Object, error) {
+	b, ok, err := otherSet(other)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return NotImplemented, nil
+	}
+	return fn(s, b)
 }
 
-func (s *Set) M__or__(other Object) (Object, error) {
-	return s.operator(other, func(a, b *Set) Object { return a.or(b) })
+// operator gives a frozenset when the left side is one.
+func (s *FrozenSet) operator(other Object, fn func(a, b *Set) (*Set, error)) (Object, error) {
+	res, err := s.Set.operator(other, fn)
+	if set, ok := res.(*Set); ok && err == nil {
+		return &FrozenSet{Set: *set}, nil
+	}
+	return res, err
 }
 
-func (s *Set) M__sub__(other Object) (Object, error) {
-	return s.operator(other, func(a, b *Set) Object { return a.sub(b) })
+func (s *Set) compare(other Object, fn func(a, b *Set) (bool, error)) (Object, error) {
+	b, ok, err := otherSet(other)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return NotImplemented, nil
+	}
+	res, err := fn(s, b)
+	return NewBool(res), err
 }
 
-func (s *Set) M__xor__(other Object) (Object, error) {
-	return s.operator(other, func(a, b *Set) Object { return a.xor(b) })
+func (s *Set) M__and__(other Object) (Object, error) { return s.operator(other, (*Set).and) }
+func (s *Set) M__or__(other Object) (Object, error)  { return s.operator(other, (*Set).or) }
+func (s *Set) M__sub__(other Object) (Object, error) { return s.operator(other, (*Set).sub) }
+func (s *Set) M__xor__(other Object) (Object, error) { return s.operator(other, (*Set).xor) }
+
+// change is for the operators that change the set itself, such as &=.
+func (s *Set) change(other Object, fn func(b *Set) error) (Object, error) {
+	b, ok, err := otherSet(other)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return NotImplemented, nil
+	}
+	return s, fn(b)
 }
 
-func (s *Set) M__le__(other Object) (Object, error) {
-	return s.operator(other, func(a, b *Set) Object { return NewBool(a.within(b)) })
+func (s *Set) M__iand__(other Object) (Object, error) {
+	return s.change(other, func(b *Set) error {
+		res, err := s.and(b)
+		if err == nil {
+			s.dict = res.dict
+		}
+		return err
+	})
 }
+
+func (s *Set) M__ior__(other Object) (Object, error) {
+	return s.change(other, func(b *Set) error { return s.Update(b.dict.Keys()) })
+}
+
+func (s *Set) M__isub__(other Object) (Object, error) {
+	return s.change(other, func(b *Set) error {
+		for _, item := range b.dict.Keys() {
+			if _, err := s.dict.Delete(item); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (s *Set) M__ixor__(other Object) (Object, error) {
+	return s.change(other, func(b *Set) error {
+		res, err := s.xor(b)
+		if err == nil {
+			s.dict = res.dict
+		}
+		return err
+	})
+}
+
+// A frozenset can not change, so these give a new one.
+func (s *FrozenSet) M__iand__(other Object) (Object, error) { return s.operator(other, (*Set).and) }
+func (s *FrozenSet) M__ior__(other Object) (Object, error)  { return s.operator(other, (*Set).or) }
+func (s *FrozenSet) M__isub__(other Object) (Object, error) { return s.operator(other, (*Set).sub) }
+func (s *FrozenSet) M__ixor__(other Object) (Object, error) { return s.operator(other, (*Set).xor) }
+
+func (s *FrozenSet) M__and__(other Object) (Object, error) { return s.operator(other, (*Set).and) }
+func (s *FrozenSet) M__or__(other Object) (Object, error)  { return s.operator(other, (*Set).or) }
+func (s *FrozenSet) M__sub__(other Object) (Object, error) { return s.operator(other, (*Set).sub) }
+func (s *FrozenSet) M__xor__(other Object) (Object, error) { return s.operator(other, (*Set).xor) }
+
+func (s *Set) M__le__(other Object) (Object, error) { return s.compare(other, (*Set).within) }
 
 func (s *Set) M__ge__(other Object) (Object, error) {
-	return s.operator(other, func(a, b *Set) Object { return NewBool(b.within(a)) })
+	return s.compare(other, func(a, b *Set) (bool, error) { return b.within(a) })
 }
 
 func (s *Set) M__lt__(other Object) (Object, error) {
-	return s.operator(other, func(a, b *Set) Object { return NewBool(a.within(b) && a.dict.Len() < b.dict.Len()) })
+	return s.compare(other, func(a, b *Set) (bool, error) {
+		if a.dict.Len() >= b.dict.Len() {
+			return false, nil
+		}
+		return a.within(b)
+	})
 }
 
 func (s *Set) M__gt__(other Object) (Object, error) {
-	return s.operator(other, func(a, b *Set) Object { return NewBool(b.within(a) && b.dict.Len() < a.dict.Len()) })
+	return s.compare(other, func(a, b *Set) (bool, error) {
+		if b.dict.Len() >= a.dict.Len() {
+			return false, nil
+		}
+		return b.within(a)
+	})
 }
 
 func (s *Set) M__eq__(other Object) (Object, error) {
-	switch other.(type) {
-	case *Set, *FrozenSet:
-		return s.operator(other, func(a, b *Set) Object { return NewBool(a.dict.Len() == b.dict.Len() && a.within(b)) })
-	}
-	return NotImplemented, nil
+	return s.compare(other, func(a, b *Set) (bool, error) {
+		if a.dict.Len() != b.dict.Len() {
+			return false, nil
+		}
+		return a.within(b)
+	})
 }
 
 func (s *Set) M__ne__(other Object) (Object, error) {

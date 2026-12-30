@@ -113,7 +113,7 @@ state 3
 	inputs:  FILE_INPUT.file_input 
 	nl_or_stmt: .    (7)
 
-	.  reduce 7 (src line 291)
+	.  reduce 7 (src line 292)
 
 	file_input  goto 92
 	nl_or_stmt  goto 93
@@ -161,13 +161,13 @@ state 4
 state 5
 	inputs:  SINGLE_INPUT single_input.    (1)
 
-	.  reduce 1 (src line 248)
+	.  reduce 1 (src line 249)
 
 
 state 6
 	single_input:  simple_stmt.    (4)
 
-	.  reduce 4 (src line 265)
+	.  reduce 4 (src line 266)
 
 
 state 7
@@ -183,66 +183,66 @@ state 8
 	optional_semicolon: .    (64)
 
 	';'  shift 99
-	.  reduce 64 (src line 604)
+	.  reduce 64 (src line 607)
 
 	optional_semicolon  goto 100
 
 state 9
-	compound_stmt:  if_stmt.    (152)
+	compound_stmt:  if_stmt.    (154)
 
-	.  reduce 152 (src line 1064)
+	.  reduce 154 (src line 1075)
 
 
 state 10
-	compound_stmt:  while_stmt.    (153)
+	compound_stmt:  while_stmt.    (155)
 
-	.  reduce 153 (src line 1069)
+	.  reduce 155 (src line 1080)
 
 
 state 11
-	compound_stmt:  for_stmt.    (154)
+	compound_stmt:  for_stmt.    (156)
 
-	.  reduce 154 (src line 1073)
+	.  reduce 156 (src line 1084)
 
 
 state 12
-	compound_stmt:  try_stmt.    (155)
+	compound_stmt:  try_stmt.    (157)
 
-	.  reduce 155 (src line 1077)
+	.  reduce 157 (src line 1088)
 
 
 state 13
-	compound_stmt:  with_stmt.    (156)
+	compound_stmt:  with_stmt.    (158)
 
-	.  reduce 156 (src line 1081)
+	.  reduce 158 (src line 1092)
 
 
 state 14
-	compound_stmt:  funcdef.    (157)
+	compound_stmt:  funcdef.    (159)
 
-	.  reduce 157 (src line 1085)
+	.  reduce 159 (src line 1096)
 
 
 state 15
-	compound_stmt:  classdef.    (158)
+	compound_stmt:  classdef.    (160)
 
-	.  reduce 158 (src line 1089)
+	.  reduce 160 (src line 1100)
 
 
 state 16
-	compound_stmt:  decorated.    (159)
+	compound_stmt:  decorated.    (161)
 
-	.  reduce 159 (src line 1093)
+	.  reduce 161 (src line 1104)
 
 
 state 17
 	small_stmts:  small_stmt.    (66)
 
-	.  reduce 66 (src line 606)
+	.  reduce 66 (src line 609)
 
 
 state 18
-	if_stmt:  IF.test ':' suite elifs optional_else 
+	if_stmt:  IF.namedexpr_test ':' suite elifs optional_else 
 
 	NAME  shift 84
 	STRING  shift 91
@@ -262,6 +262,7 @@ state 18
 	.  error
 
 	strings  goto 86
+	namedexpr_test  goto 101
 	expr  goto 69
 	xor_expr  goto 70
 	and_expr  goto 71
@@ -271,7 +272,7 @@ state 18
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 101
+	test  goto 102
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
@@ -279,7 +280,7 @@ state 18
 	comparison  goto 68
 
 state 19
-	while_stmt:  WHILE.test ':' suite optional_else 
+	while_stmt:  WHILE.namedexpr_test ':' suite optional_else 
 
 	NAME  shift 84
 	STRING  shift 91
@@ -299,6 +300,7 @@ state 19
 	.  error
 
 	strings  goto 86
+	namedexpr_test  goto 103
 	expr  goto 69
 	xor_expr  goto 70
 	and_expr  goto 71
@@ -316,7 +318,7 @@ state 19
 	comparison  goto 68
 
 state 20
-	for_stmt:  FOR.exprlist IN testlist ':' suite optional_else 
+	for_stmt:  FOR.exprlist IN testlist_star_expr ':' suite optional_else 
 
 	NAME  shift 84
 	STRING  shift 91
@@ -335,9 +337,9 @@ state 20
 	.  error
 
 	strings  goto 86
-	expr_or_star_expr  goto 105
-	expr  goto 106
-	star_expr  goto 107
+	expr_or_star_expr  goto 106
+	expr  goto 107
+	star_expr  goto 108
 	xor_expr  goto 70
 	and_expr  goto 71
 	shift_expr  goto 72
@@ -346,8 +348,8 @@ state 20
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	exprlist  goto 103
-	expr_or_star_exprs  goto 104
+	exprlist  goto 104
+	expr_or_star_exprs  goto 105
 
 state 21
 	try_stmt:  TRY.':' suite except_clauses 
@@ -355,7 +357,7 @@ state 21
 	try_stmt:  TRY.':' suite except_clauses FINALLY ':' suite 
 	try_stmt:  TRY.':' suite except_clauses ELSE ':' suite FINALLY ':' suite 
 
-	':'  shift 108
+	':'  shift 109
 	.  error
 
 
@@ -389,26 +391,26 @@ state 22
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 111
+	test  goto 112
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	with_item  goto 110
-	with_items  goto 109
+	with_item  goto 111
+	with_items  goto 110
 
 state 23
 	funcdef:  DEF.NAME parameters optional_return_type ':' suite 
 
-	NAME  shift 112
+	NAME  shift 113
 	.  error
 
 
 state 24
 	classdef:  CLASS.NAME optional_arglist_call ':' suite 
 
-	NAME  shift 113
+	NAME  shift 114
 	.  error
 
 
@@ -421,87 +423,90 @@ state 25
 	'@'  shift 48
 	.  error
 
-	funcdef  goto 117
-	classdef  goto 116
-	classdef_or_funcdef  goto 115
-	decorator  goto 114
+	funcdef  goto 118
+	classdef  goto 117
+	classdef_or_funcdef  goto 116
+	decorator  goto 115
 
 state 26
 	small_stmt:  expr_stmt.    (69)
 
-	.  reduce 69 (src line 623)
+	.  reduce 69 (src line 626)
 
 
 state 27
 	small_stmt:  del_stmt.    (70)
 
-	.  reduce 70 (src line 628)
+	.  reduce 70 (src line 631)
 
 
 state 28
 	small_stmt:  pass_stmt.    (71)
 
-	.  reduce 71 (src line 632)
+	.  reduce 71 (src line 635)
 
 
 state 29
 	small_stmt:  flow_stmt.    (72)
 
-	.  reduce 72 (src line 636)
+	.  reduce 72 (src line 639)
 
 
 state 30
 	small_stmt:  import_stmt.    (73)
 
-	.  reduce 73 (src line 640)
+	.  reduce 73 (src line 643)
 
 
 state 31
 	small_stmt:  global_stmt.    (74)
 
-	.  reduce 74 (src line 644)
+	.  reduce 74 (src line 647)
 
 
 state 32
 	small_stmt:  nonlocal_stmt.    (75)
 
-	.  reduce 75 (src line 648)
+	.  reduce 75 (src line 651)
 
 
 state 33
 	small_stmt:  assert_stmt.    (76)
 
-	.  reduce 76 (src line 652)
+	.  reduce 76 (src line 655)
 
 
 state 34
 	decorators:  decorator.    (18)
 
-	.  reduce 18 (src line 345)
+	.  reduce 18 (src line 346)
 
 
 state 35
 	expr_stmt:  testlist_star_expr.augassign yield_expr_or_testlist 
 	expr_stmt:  testlist_star_expr.equals_yield_expr_or_testlist_star_expr 
-	expr_stmt:  testlist_star_expr.    (79)
+	expr_stmt:  testlist_star_expr.':' test 
+	expr_stmt:  testlist_star_expr.':' test '=' yield_expr_or_testlist_star_expr 
+	expr_stmt:  testlist_star_expr.    (81)
 
-	PERCEQ  shift 124
-	ANDEQ  shift 125
-	STARSTAREQ  shift 130
-	STAREQ  shift 122
-	PLUSEQ  shift 120
-	MINUSEQ  shift 121
-	DIVDIVEQ  shift 131
-	DIVEQ  shift 123
-	LTLTEQ  shift 128
-	GTGTEQ  shift 129
-	HATEQ  shift 127
-	PIPEEQ  shift 126
-	'='  shift 132
-	.  reduce 79 (src line 694)
+	PERCEQ  shift 126
+	ANDEQ  shift 127
+	STARSTAREQ  shift 132
+	STAREQ  shift 124
+	PLUSEQ  shift 122
+	MINUSEQ  shift 123
+	DIVDIVEQ  shift 133
+	DIVEQ  shift 125
+	LTLTEQ  shift 130
+	GTGTEQ  shift 131
+	HATEQ  shift 129
+	PIPEEQ  shift 128
+	':'  shift 121
+	'='  shift 134
+	.  reduce 81 (src line 705)
 
-	augassign  goto 118
-	equals_yield_expr_or_testlist_star_expr  goto 119
+	augassign  goto 119
+	equals_yield_expr_or_testlist_star_expr  goto 120
 
 state 36
 	del_stmt:  DEL.exprlist 
@@ -523,9 +528,9 @@ state 36
 	.  error
 
 	strings  goto 86
-	expr_or_star_expr  goto 105
-	expr  goto 106
-	star_expr  goto 107
+	expr_or_star_expr  goto 106
+	expr  goto 107
+	star_expr  goto 108
 	xor_expr  goto 70
 	and_expr  goto 71
 	shift_expr  goto 72
@@ -534,72 +539,72 @@ state 36
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	exprlist  goto 133
-	expr_or_star_exprs  goto 104
+	exprlist  goto 135
+	expr_or_star_exprs  goto 105
 
 state 37
-	pass_stmt:  PASS.    (106)
-
-	.  reduce 106 (src line 824)
-
-
-state 38
-	flow_stmt:  break_stmt.    (107)
-
-	.  reduce 107 (src line 830)
-
-
-state 39
-	flow_stmt:  continue_stmt.    (108)
+	pass_stmt:  PASS.    (108)
 
 	.  reduce 108 (src line 835)
 
 
-state 40
-	flow_stmt:  return_stmt.    (109)
+state 38
+	flow_stmt:  break_stmt.    (109)
 
-	.  reduce 109 (src line 839)
+	.  reduce 109 (src line 841)
+
+
+state 39
+	flow_stmt:  continue_stmt.    (110)
+
+	.  reduce 110 (src line 846)
+
+
+state 40
+	flow_stmt:  return_stmt.    (111)
+
+	.  reduce 111 (src line 850)
 
 
 state 41
-	flow_stmt:  raise_stmt.    (110)
+	flow_stmt:  raise_stmt.    (112)
 
-	.  reduce 110 (src line 843)
+	.  reduce 112 (src line 854)
 
 
 state 42
-	flow_stmt:  yield_stmt.    (111)
+	flow_stmt:  yield_stmt.    (113)
 
-	.  reduce 111 (src line 847)
+	.  reduce 113 (src line 858)
 
 
 state 43
-	import_stmt:  import_name.    (120)
+	import_stmt:  import_name.    (122)
 
-	.  reduce 120 (src line 894)
+	.  reduce 122 (src line 905)
 
 
 state 44
-	import_stmt:  import_from.    (121)
+	import_stmt:  import_from.    (123)
 
-	.  reduce 121 (src line 899)
+	.  reduce 123 (src line 910)
 
 
 state 45
 	global_stmt:  GLOBAL.names 
 
-	NAME  shift 135
+	NAME  shift 137
 	.  error
 
-	names  goto 134
+	names  goto 136
 
 state 46
 	nonlocal_stmt:  NONLOCAL.names 
 
-	NAME  shift 135
+	NAME  shift 137
 	.  error
 
-	names  goto 136
+	names  goto 138
 
 state 47
 	assert_stmt:  ASSERT.test 
@@ -632,7 +637,7 @@ state 47
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 137
+	test  goto 139
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
@@ -642,36 +647,36 @@ state 47
 state 48
 	decorator:  '@'.dotted_name optional_arglist_call NEWLINE 
 
-	NAME  shift 139
+	NAME  shift 141
 	.  error
 
-	dotted_name  goto 138
+	dotted_name  goto 140
 
 state 49
 	test_or_star_exprs:  test_or_star_exprs.',' test_or_star_expr 
 	testlist_star_expr:  test_or_star_exprs.optional_comma 
-	optional_comma: .    (90)
+	optional_comma: .    (92)
 
-	','  shift 140
-	.  reduce 90 (src line 751)
+	','  shift 142
+	.  reduce 92 (src line 762)
 
-	optional_comma  goto 141
+	optional_comma  goto 143
 
 state 50
-	break_stmt:  BREAK.    (112)
+	break_stmt:  BREAK.    (114)
 
-	.  reduce 112 (src line 852)
+	.  reduce 114 (src line 863)
 
 
 state 51
-	continue_stmt:  CONTINUE.    (113)
+	continue_stmt:  CONTINUE.    (115)
 
-	.  reduce 113 (src line 858)
+	.  reduce 115 (src line 869)
 
 
 state 52
-	return_stmt:  RETURN.    (114)
-	return_stmt:  RETURN.testlist 
+	return_stmt:  RETURN.    (116)
+	return_stmt:  RETURN.testlist_star_expr 
 
 	NAME  shift 84
 	STRING  shift 91
@@ -686,12 +691,14 @@ state 52
 	'['  shift 82
 	'+'  shift 76
 	'-'  shift 77
+	'*'  shift 63
 	'{'  shift 83
 	'~'  shift 78
-	.  reduce 114 (src line 864)
+	.  reduce 116 (src line 875)
 
 	strings  goto 86
 	expr  goto 69
+	star_expr  goto 60
 	xor_expr  goto 70
 	and_expr  goto 71
 	shift_expr  goto 72
@@ -700,17 +707,18 @@ state 52
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 97
+	test_or_star_expr  goto 57
+	test  goto 59
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	testlist  goto 142
-	tests  goto 96
+	testlist_star_expr  goto 144
+	test_or_star_exprs  goto 49
 
 state 53
-	raise_stmt:  RAISE.    (117)
+	raise_stmt:  RAISE.    (119)
 	raise_stmt:  RAISE.test 
 	raise_stmt:  RAISE.test FROM test 
 
@@ -729,7 +737,7 @@ state 53
 	'-'  shift 77
 	'{'  shift 83
 	'~'  shift 78
-	.  reduce 117 (src line 880)
+	.  reduce 119 (src line 891)
 
 	strings  goto 86
 	expr  goto 69
@@ -741,7 +749,7 @@ state 53
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 143
+	test  goto 145
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
@@ -749,44 +757,44 @@ state 53
 	comparison  goto 68
 
 state 54
-	yield_stmt:  yield_expr.    (116)
+	yield_stmt:  yield_expr.    (118)
 
-	.  reduce 116 (src line 874)
+	.  reduce 118 (src line 885)
 
 
 state 55
 	import_name:  IMPORT.dotted_as_names 
 
-	NAME  shift 139
+	NAME  shift 141
 	.  error
 
-	dotted_name  goto 146
-	dotted_as_name  goto 145
-	dotted_as_names  goto 144
+	dotted_name  goto 148
+	dotted_as_name  goto 147
+	dotted_as_names  goto 146
 
 state 56
 	import_from:  FROM.from_arg IMPORT import_from_arg 
 
-	NAME  shift 139
-	ELIPSIS  shift 152
-	'.'  shift 151
+	NAME  shift 141
+	ELIPSIS  shift 154
+	'.'  shift 153
 	.  error
 
-	dot  goto 150
-	dots  goto 149
-	dotted_name  goto 148
-	from_arg  goto 147
+	dot  goto 152
+	dots  goto 151
+	dotted_name  goto 150
+	from_arg  goto 149
 
 state 57
-	test_or_star_exprs:  test_or_star_expr.    (86)
+	test_or_star_exprs:  test_or_star_expr.    (88)
 
-	.  reduce 86 (src line 730)
+	.  reduce 88 (src line 741)
 
 
 state 58
-	yield_expr:  YIELD.    (308)
+	yield_expr:  YIELD.    (313)
 	yield_expr:  YIELD.FROM test 
-	yield_expr:  YIELD.testlist 
+	yield_expr:  YIELD.testlist_star_expr 
 
 	NAME  shift 84
 	STRING  shift 91
@@ -795,19 +803,21 @@ state 58
 	FALSE  shift 90
 	NONE  shift 88
 	TRUE  shift 89
-	FROM  shift 153
+	FROM  shift 155
 	LAMBDA  shift 65
 	NOT  shift 67
 	'('  shift 81
 	'['  shift 82
 	'+'  shift 76
 	'-'  shift 77
+	'*'  shift 63
 	'{'  shift 83
 	'~'  shift 78
-	.  reduce 308 (src line 1966)
+	.  reduce 313 (src line 1984)
 
 	strings  goto 86
 	expr  goto 69
+	star_expr  goto 60
 	xor_expr  goto 70
 	and_expr  goto 71
 	shift_expr  goto 72
@@ -816,41 +826,42 @@ state 58
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 97
+	test_or_star_expr  goto 57
+	test  goto 59
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	testlist  goto 154
-	tests  goto 96
+	testlist_star_expr  goto 156
+	test_or_star_exprs  goto 49
 
 state 59
-	test_or_star_expr:  test.    (88)
+	test_or_star_expr:  test.    (90)
 
-	.  reduce 88 (src line 741)
+	.  reduce 90 (src line 752)
 
 
 state 60
-	test_or_star_expr:  star_expr.    (89)
+	test_or_star_expr:  star_expr.    (91)
 
-	.  reduce 89 (src line 746)
+	.  reduce 91 (src line 757)
 
 
 state 61
-	test:  or_test.    (185)
+	test:  or_test.    (187)
 	test:  or_test.IF or_test ELSE test 
 	or_test:  or_test.OR and_test 
 
-	IF  shift 155
-	OR  shift 156
-	.  reduce 185 (src line 1255)
+	IF  shift 157
+	OR  shift 158
+	.  reduce 187 (src line 1266)
 
 
 state 62
-	test:  lambdef.    (187)
+	test:  lambdef.    (189)
 
-	.  reduce 187 (src line 1264)
+	.  reduce 189 (src line 1275)
 
 
 state 63
@@ -872,7 +883,7 @@ state 63
 	.  error
 
 	strings  goto 86
-	expr  goto 157
+	expr  goto 159
 	xor_expr  goto 70
 	and_expr  goto 71
 	shift_expr  goto 72
@@ -883,32 +894,32 @@ state 63
 	atom  goto 80
 
 state 64
-	or_test:  and_test.    (194)
+	or_test:  and_test.    (202)
 	and_test:  and_test.AND not_test 
 
-	AND  shift 158
-	.  reduce 194 (src line 1301)
+	AND  shift 160
+	.  reduce 202 (src line 1344)
 
 
 state 65
 	lambdef:  LAMBDA.':' test 
 	lambdef:  LAMBDA.varargslist ':' test 
 
-	NAME  shift 166
-	STARSTAR  shift 163
-	':'  shift 159
-	'*'  shift 162
+	NAME  shift 168
+	STARSTAR  shift 165
+	':'  shift 161
+	'*'  shift 164
 	.  error
 
-	vfpdeftest  goto 164
-	vfpdef  goto 165
-	vfpdeftests1  goto 161
-	varargslist  goto 160
+	vfpdeftest  goto 166
+	vfpdef  goto 167
+	vfpdeftests1  goto 163
+	varargslist  goto 162
 
 state 66
-	and_test:  not_test.    (196)
+	and_test:  not_test.    (204)
 
-	.  reduce 196 (src line 1318)
+	.  reduce 204 (src line 1361)
 
 
 state 67
@@ -940,89 +951,89 @@ state 67
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	not_test  goto 167
+	not_test  goto 169
 	comparison  goto 68
 
 state 68
-	not_test:  comparison.    (199)
+	not_test:  comparison.    (207)
 	comparison:  comparison.comp_op expr 
 
-	PLINGEQ  shift 175
-	LTEQ  shift 173
-	LTGT  shift 174
-	EQEQ  shift 171
-	GTEQ  shift 172
-	IN  shift 176
-	IS  shift 178
-	NOT  shift 177
-	'<'  shift 169
-	'>'  shift 170
-	.  reduce 199 (src line 1340)
+	PLINGEQ  shift 177
+	LTEQ  shift 175
+	LTGT  shift 176
+	EQEQ  shift 173
+	GTEQ  shift 174
+	IN  shift 178
+	IS  shift 180
+	NOT  shift 179
+	'<'  shift 171
+	'>'  shift 172
+	.  reduce 207 (src line 1383)
 
-	comp_op  goto 168
+	comp_op  goto 170
 
 state 69
-	comparison:  expr.    (200)
+	comparison:  expr.    (208)
 	expr:  expr.'|' xor_expr 
 
-	'|'  shift 179
-	.  reduce 200 (src line 1345)
+	'|'  shift 181
+	.  reduce 208 (src line 1388)
 
 
 state 70
-	expr:  xor_expr.    (214)
+	expr:  xor_expr.    (222)
 	xor_expr:  xor_expr.'^' and_expr 
 
-	'^'  shift 180
-	.  reduce 214 (src line 1417)
+	'^'  shift 182
+	.  reduce 222 (src line 1460)
 
 
 state 71
-	xor_expr:  and_expr.    (216)
+	xor_expr:  and_expr.    (224)
 	and_expr:  and_expr.'&' shift_expr 
 
-	'&'  shift 181
-	.  reduce 216 (src line 1427)
+	'&'  shift 183
+	.  reduce 224 (src line 1470)
 
 
 state 72
-	and_expr:  shift_expr.    (218)
+	and_expr:  shift_expr.    (226)
 	shift_expr:  shift_expr.LTLT arith_expr 
 	shift_expr:  shift_expr.GTGT arith_expr 
 
-	LTLT  shift 182
-	GTGT  shift 183
-	.  reduce 218 (src line 1437)
+	LTLT  shift 184
+	GTGT  shift 185
+	.  reduce 226 (src line 1480)
 
 
 state 73
-	shift_expr:  arith_expr.    (220)
+	shift_expr:  arith_expr.    (228)
 	arith_expr:  arith_expr.'+' term 
 	arith_expr:  arith_expr.'-' term 
 
-	'+'  shift 184
-	'-'  shift 185
-	.  reduce 220 (src line 1447)
+	'+'  shift 186
+	'-'  shift 187
+	.  reduce 228 (src line 1490)
 
 
 state 74
-	arith_expr:  term.    (223)
+	arith_expr:  term.    (231)
 	term:  term.'*' factor 
 	term:  term.'/' factor 
 	term:  term.'%' factor 
 	term:  term.DIVDIV factor 
 
-	DIVDIV  shift 189
-	'*'  shift 186
-	'/'  shift 187
-	'%'  shift 188
-	.  reduce 223 (src line 1461)
+	DIVDIV  shift 191
+	'*'  shift 188
+	'/'  shift 189
+	'%'  shift 190
+	.  reduce 231 (src line 1504)
 
 
 state 75
-	term:  factor.    (226)
+	term:  factor.    (234)
 
-	.  reduce 226 (src line 1475)
+	.  reduce 234 (src line 1518)
 
 
 state 76
@@ -1044,7 +1055,7 @@ state 76
 	.  error
 
 	strings  goto 86
-	factor  goto 190
+	factor  goto 192
 	power  goto 79
 	atom  goto 80
 
@@ -1067,7 +1078,7 @@ state 77
 	.  error
 
 	strings  goto 86
-	factor  goto 191
+	factor  goto 193
 	power  goto 79
 	atom  goto 80
 
@@ -1090,30 +1101,30 @@ state 78
 	.  error
 
 	strings  goto 86
-	factor  goto 192
+	factor  goto 194
 	power  goto 79
 	atom  goto 80
 
 state 79
-	factor:  power.    (234)
+	factor:  power.    (242)
 
-	.  reduce 234 (src line 1510)
+	.  reduce 242 (src line 1553)
 
 
 state 80
 	power:  atom.trailers 
 	power:  atom.trailers STARSTAR factor 
-	trailers: .    (237)
+	trailers: .    (245)
 
-	.  reduce 237 (src line 1526)
+	.  reduce 245 (src line 1569)
 
-	trailers  goto 193
+	trailers  goto 195
 
 state 81
 	atom:  '('.')' 
 	atom:  '('.yield_expr ')' 
-	atom:  '('.test_or_star_expr comp_for ')' 
-	atom:  '('.test_or_star_exprs optional_comma ')' 
+	atom:  '('.namedexpr_or_star_expr comp_for ')' 
+	atom:  '('.namedexpr_or_star_exprs optional_comma ')' 
 
 	NAME  shift 84
 	STRING  shift 91
@@ -1126,7 +1137,7 @@ state 81
 	NOT  shift 67
 	YIELD  shift 58
 	'('  shift 81
-	')'  shift 194
+	')'  shift 196
 	'['  shift 82
 	'+'  shift 76
 	'-'  shift 77
@@ -1136,8 +1147,10 @@ state 81
 	.  error
 
 	strings  goto 86
+	namedexpr_test  goto 200
+	namedexpr_or_star_expr  goto 198
 	expr  goto 69
-	star_expr  goto 60
+	star_expr  goto 201
 	xor_expr  goto 70
 	and_expr  goto 71
 	shift_expr  goto 72
@@ -1146,20 +1159,19 @@ state 81
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test_or_star_expr  goto 196
-	test  goto 59
+	test  goto 102
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	yield_expr  goto 195
-	test_or_star_exprs  goto 197
+	yield_expr  goto 197
+	namedexpr_or_star_exprs  goto 199
 
 state 82
 	atom:  '['.']' 
-	atom:  '['.test_or_star_expr comp_for ']' 
-	atom:  '['.test_or_star_exprs optional_comma ']' 
+	atom:  '['.namedexpr_or_star_expr comp_for ']' 
+	atom:  '['.namedexpr_or_star_exprs optional_comma ']' 
 
 	NAME  shift 84
 	STRING  shift 91
@@ -1172,7 +1184,7 @@ state 82
 	NOT  shift 67
 	'('  shift 81
 	'['  shift 82
-	']'  shift 198
+	']'  shift 202
 	'+'  shift 76
 	'-'  shift 77
 	'*'  shift 63
@@ -1181,8 +1193,10 @@ state 82
 	.  error
 
 	strings  goto 86
+	namedexpr_test  goto 200
+	namedexpr_or_star_expr  goto 203
 	expr  goto 69
-	star_expr  goto 60
+	star_expr  goto 201
 	xor_expr  goto 70
 	and_expr  goto 71
 	shift_expr  goto 72
@@ -1191,14 +1205,13 @@ state 82
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test_or_star_expr  goto 199
-	test  goto 59
+	test  goto 102
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	test_or_star_exprs  goto 200
+	namedexpr_or_star_exprs  goto 204
 
 state 83
 	atom:  '{'.'}' 
@@ -1207,6 +1220,7 @@ state 83
 	NAME  shift 84
 	STRING  shift 91
 	NUMBER  shift 85
+	STARSTAR  shift 212
 	ELIPSIS  shift 87
 	FALSE  shift 90
 	NONE  shift 88
@@ -1217,13 +1231,17 @@ state 83
 	'['  shift 82
 	'+'  shift 76
 	'-'  shift 77
+	'*'  shift 63
 	'{'  shift 83
-	'}'  shift 201
+	'}'  shift 205
 	'~'  shift 78
 	.  error
 
 	strings  goto 86
+	namedexpr_test  goto 200
+	namedexpr_or_star_expr  goto 210
 	expr  goto 69
+	star_expr  goto 201
 	xor_expr  goto 70
 	and_expr  goto 71
 	shift_expr  goto 72
@@ -1232,71 +1250,71 @@ state 83
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 204
+	test  goto 211
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	dictorsetmaker  goto 202
-	testlistraw  goto 205
-	tests  goto 206
-	test_colon_tests  goto 203
+	dictorsetmaker  goto 206
+	namedexpr_or_star_exprs  goto 209
+	dict_item  goto 208
+	dict_items  goto 207
 
 state 84
-	atom:  NAME.    (250)
+	atom:  NAME.    (258)
 
-	.  reduce 250 (src line 1586)
+	.  reduce 258 (src line 1631)
 
 
 state 85
-	atom:  NUMBER.    (251)
+	atom:  NUMBER.    (259)
 
-	.  reduce 251 (src line 1590)
+	.  reduce 259 (src line 1635)
 
 
 state 86
 	strings:  strings.STRING 
-	atom:  strings.    (252)
+	atom:  strings.    (260)
 
-	STRING  shift 207
-	.  reduce 252 (src line 1594)
+	STRING  shift 213
+	.  reduce 260 (src line 1639)
 
 
 state 87
-	atom:  ELIPSIS.    (253)
+	atom:  ELIPSIS.    (261)
 
-	.  reduce 253 (src line 1607)
+	.  reduce 261 (src line 1652)
 
 
 state 88
-	atom:  NONE.    (254)
+	atom:  NONE.    (262)
 
-	.  reduce 254 (src line 1611)
+	.  reduce 262 (src line 1656)
 
 
 state 89
-	atom:  TRUE.    (255)
+	atom:  TRUE.    (263)
 
-	.  reduce 255 (src line 1615)
+	.  reduce 263 (src line 1660)
 
 
 state 90
-	atom:  FALSE.    (256)
+	atom:  FALSE.    (264)
 
-	.  reduce 256 (src line 1619)
+	.  reduce 264 (src line 1664)
 
 
 state 91
-	strings:  STRING.    (239)
+	strings:  STRING.    (247)
 
-	.  reduce 239 (src line 1535)
+	.  reduce 247 (src line 1578)
 
 
 state 92
 	inputs:  FILE_INPUT file_input.    (2)
 
-	.  reduce 2 (src line 254)
+	.  reduce 2 (src line 255)
 
 
 state 93
@@ -1304,8 +1322,8 @@ state 93
 	nl_or_stmt:  nl_or_stmt.NEWLINE 
 	nl_or_stmt:  nl_or_stmt.stmt 
 
-	NEWLINE  shift 209
-	ENDMARKER  shift 208
+	NEWLINE  shift 215
+	ENDMARKER  shift 214
 	NAME  shift 84
 	STRING  shift 91
 	NUMBER  shift 85
@@ -1345,10 +1363,10 @@ state 93
 	.  error
 
 	strings  goto 86
-	simple_stmt  goto 211
-	stmt  goto 210
+	simple_stmt  goto 217
+	stmt  goto 216
 	small_stmts  goto 8
-	compound_stmt  goto 212
+	compound_stmt  goto 218
 	small_stmt  goto 17
 	expr_stmt  goto 26
 	del_stmt  goto 27
@@ -1399,37 +1417,37 @@ state 93
 state 94
 	inputs:  EVAL_INPUT eval_input.    (3)
 
-	.  reduce 3 (src line 259)
+	.  reduce 3 (src line 260)
 
 
 state 95
 	eval_input:  testlist.nls ENDMARKER 
 	nls: .    (11)
 
-	.  reduce 11 (src line 311)
+	.  reduce 11 (src line 312)
 
-	nls  goto 213
+	nls  goto 219
 
 state 96
 	tests:  tests.',' test 
 	testlist:  tests.optional_comma 
-	optional_comma: .    (90)
+	optional_comma: .    (92)
 
-	','  shift 214
-	.  reduce 90 (src line 751)
+	','  shift 220
+	.  reduce 92 (src line 762)
 
-	optional_comma  goto 215
+	optional_comma  goto 221
 
 state 97
-	tests:  test.    (148)
+	tests:  test.    (150)
 
-	.  reduce 148 (src line 1043)
+	.  reduce 150 (src line 1054)
 
 
 state 98
 	single_input:  compound_stmt NEWLINE.    (5)
 
-	.  reduce 5 (src line 277)
+	.  reduce 5 (src line 278)
 
 
 state 99
@@ -1464,10 +1482,10 @@ state 99
 	'*'  shift 63
 	'{'  shift 83
 	'~'  shift 78
-	.  reduce 65 (src line 604)
+	.  reduce 65 (src line 607)
 
 	strings  goto 86
-	small_stmt  goto 216
+	small_stmt  goto 222
 	expr_stmt  goto 26
 	del_stmt  goto 27
 	pass_stmt  goto 28
@@ -1507,68 +1525,76 @@ state 99
 state 100
 	simple_stmt:  small_stmts optional_semicolon.NEWLINE 
 
-	NEWLINE  shift 217
+	NEWLINE  shift 223
 	.  error
 
 
 state 101
-	if_stmt:  IF test.':' suite elifs optional_else 
+	if_stmt:  IF namedexpr_test.':' suite elifs optional_else 
 
-	':'  shift 218
+	':'  shift 224
 	.  error
 
 
 state 102
-	while_stmt:  WHILE test.':' suite optional_else 
+	namedexpr_test:  test.    (190)
+	namedexpr_test:  test.COLONEQ test 
 
-	':'  shift 219
-	.  error
+	COLONEQ  shift 225
+	.  reduce 190 (src line 1281)
 
 
 state 103
-	for_stmt:  FOR exprlist.IN testlist ':' suite optional_else 
+	while_stmt:  WHILE namedexpr_test.':' suite optional_else 
 
-	IN  shift 220
+	':'  shift 226
 	.  error
 
 
 state 104
-	expr_or_star_exprs:  expr_or_star_exprs.',' expr_or_star_expr 
-	exprlist:  expr_or_star_exprs.optional_comma 
-	optional_comma: .    (90)
+	for_stmt:  FOR exprlist.IN testlist_star_expr ':' suite optional_else 
 
-	','  shift 221
-	.  reduce 90 (src line 751)
+	IN  shift 227
+	.  error
 
-	optional_comma  goto 222
 
 state 105
-	expr_or_star_exprs:  expr_or_star_expr.    (277)
+	expr_or_star_exprs:  expr_or_star_exprs.',' expr_or_star_expr 
+	exprlist:  expr_or_star_exprs.optional_comma 
+	optional_comma: .    (92)
 
-	.  reduce 277 (src line 1742)
+	','  shift 228
+	.  reduce 92 (src line 762)
 
+	optional_comma  goto 229
 
 state 106
-	expr:  expr.'|' xor_expr 
-	expr_or_star_expr:  expr.    (275)
+	expr_or_star_exprs:  expr_or_star_expr.    (285)
 
-	'|'  shift 179
-	.  reduce 275 (src line 1732)
+	.  reduce 285 (src line 1787)
 
 
 state 107
-	expr_or_star_expr:  star_expr.    (276)
+	expr:  expr.'|' xor_expr 
+	expr_or_star_expr:  expr.    (283)
 
-	.  reduce 276 (src line 1737)
+	'|'  shift 181
+	.  reduce 283 (src line 1777)
 
 
 state 108
+	expr_or_star_expr:  star_expr.    (284)
+
+	.  reduce 284 (src line 1782)
+
+
+state 109
 	try_stmt:  TRY ':'.suite except_clauses 
 	try_stmt:  TRY ':'.suite except_clauses ELSE ':' suite 
 	try_stmt:  TRY ':'.suite except_clauses FINALLY ':' suite 
 	try_stmt:  TRY ':'.suite except_clauses ELSE ':' suite FINALLY ':' suite 
 
-	NEWLINE  shift 225
+	NEWLINE  shift 232
 	NAME  shift 84
 	STRING  shift 91
 	NUMBER  shift 85
@@ -1600,9 +1626,9 @@ state 108
 	.  error
 
 	strings  goto 86
-	simple_stmt  goto 224
+	simple_stmt  goto 231
 	small_stmts  goto 8
-	suite  goto 223
+	suite  goto 230
 	small_stmt  goto 17
 	expr_stmt  goto 26
 	del_stmt  goto 27
@@ -1640,71 +1666,71 @@ state 108
 	yield_expr  goto 54
 	test_or_star_exprs  goto 49
 
-state 109
+state 110
 	with_items:  with_items.',' with_item 
 	with_stmt:  WITH with_items.':' suite 
 
-	':'  shift 227
-	','  shift 226
+	':'  shift 234
+	','  shift 233
 	.  error
-
-
-state 110
-	with_items:  with_item.    (173)
-
-	.  reduce 173 (src line 1187)
 
 
 state 111
-	with_item:  test.    (176)
-	with_item:  test.AS expr 
+	with_items:  with_item.    (175)
 
-	AS  shift 228
-	.  reduce 176 (src line 1204)
+	.  reduce 175 (src line 1198)
 
 
 state 112
-	funcdef:  DEF NAME.parameters optional_return_type ':' suite 
+	with_item:  test.    (178)
+	with_item:  test.AS expr 
 
-	'('  shift 230
-	.  error
+	AS  shift 235
+	.  reduce 178 (src line 1215)
 
-	parameters  goto 229
 
 state 113
+	funcdef:  DEF NAME.parameters optional_return_type ':' suite 
+
+	'('  shift 237
+	.  error
+
+	parameters  goto 236
+
+state 114
 	classdef:  CLASS NAME.optional_arglist_call ':' suite 
 	optional_arglist_call: .    (15)
 
-	'('  shift 232
-	.  reduce 15 (src line 323)
+	'('  shift 239
+	.  reduce 15 (src line 324)
 
-	optional_arglist_call  goto 231
-
-state 114
-	decorators:  decorators decorator.    (19)
-
-	.  reduce 19 (src line 351)
-
+	optional_arglist_call  goto 238
 
 state 115
-	decorated:  decorators classdef_or_funcdef.    (22)
+	decorators:  decorators decorator.    (19)
 
-	.  reduce 22 (src line 366)
+	.  reduce 19 (src line 352)
 
 
 state 116
-	classdef_or_funcdef:  classdef.    (20)
+	decorated:  decorators classdef_or_funcdef.    (22)
 
-	.  reduce 20 (src line 356)
+	.  reduce 22 (src line 367)
 
 
 state 117
-	classdef_or_funcdef:  funcdef.    (21)
+	classdef_or_funcdef:  classdef.    (20)
 
-	.  reduce 21 (src line 361)
+	.  reduce 20 (src line 357)
 
 
 state 118
+	classdef_or_funcdef:  funcdef.    (21)
+
+	.  reduce 21 (src line 362)
+
+
+state 119
 	expr_stmt:  testlist_star_expr augassign.yield_expr_or_testlist 
 
 	NAME  shift 84
@@ -1741,92 +1767,130 @@ state 118
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	testlist  goto 235
-	yield_expr_or_testlist  goto 233
-	yield_expr  goto 234
+	testlist  goto 242
+	yield_expr_or_testlist  goto 240
+	yield_expr  goto 241
 	tests  goto 96
 
-state 119
+state 120
 	expr_stmt:  testlist_star_expr equals_yield_expr_or_testlist_star_expr.    (78)
 	equals_yield_expr_or_testlist_star_expr:  equals_yield_expr_or_testlist_star_expr.'=' yield_expr_or_testlist_star_expr 
 
-	'='  shift 236
-	.  reduce 78 (src line 685)
-
-
-state 120
-	augassign:  PLUSEQ.    (93)
-
-	.  reduce 93 (src line 766)
+	'='  shift 243
+	.  reduce 78 (src line 688)
 
 
 state 121
-	augassign:  MINUSEQ.    (94)
+	expr_stmt:  testlist_star_expr ':'.test 
+	expr_stmt:  testlist_star_expr ':'.test '=' yield_expr_or_testlist_star_expr 
 
-	.  reduce 94 (src line 771)
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  error
 
+	strings  goto 86
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 244
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
 
 state 122
-	augassign:  STAREQ.    (95)
+	augassign:  PLUSEQ.    (95)
 
-	.  reduce 95 (src line 775)
+	.  reduce 95 (src line 777)
 
 
 state 123
-	augassign:  DIVEQ.    (96)
+	augassign:  MINUSEQ.    (96)
 
-	.  reduce 96 (src line 779)
+	.  reduce 96 (src line 782)
 
 
 state 124
-	augassign:  PERCEQ.    (97)
+	augassign:  STAREQ.    (97)
 
-	.  reduce 97 (src line 783)
+	.  reduce 97 (src line 786)
 
 
 state 125
-	augassign:  ANDEQ.    (98)
+	augassign:  DIVEQ.    (98)
 
-	.  reduce 98 (src line 787)
+	.  reduce 98 (src line 790)
 
 
 state 126
-	augassign:  PIPEEQ.    (99)
+	augassign:  PERCEQ.    (99)
 
-	.  reduce 99 (src line 791)
+	.  reduce 99 (src line 794)
 
 
 state 127
-	augassign:  HATEQ.    (100)
+	augassign:  ANDEQ.    (100)
 
-	.  reduce 100 (src line 795)
+	.  reduce 100 (src line 798)
 
 
 state 128
-	augassign:  LTLTEQ.    (101)
+	augassign:  PIPEEQ.    (101)
 
-	.  reduce 101 (src line 799)
+	.  reduce 101 (src line 802)
 
 
 state 129
-	augassign:  GTGTEQ.    (102)
+	augassign:  HATEQ.    (102)
 
-	.  reduce 102 (src line 803)
+	.  reduce 102 (src line 806)
 
 
 state 130
-	augassign:  STARSTAREQ.    (103)
+	augassign:  LTLTEQ.    (103)
 
-	.  reduce 103 (src line 807)
+	.  reduce 103 (src line 810)
 
 
 state 131
-	augassign:  DIVDIVEQ.    (104)
+	augassign:  GTGTEQ.    (104)
 
-	.  reduce 104 (src line 811)
+	.  reduce 104 (src line 814)
 
 
 state 132
+	augassign:  STARSTAREQ.    (105)
+
+	.  reduce 105 (src line 818)
+
+
+state 133
+	augassign:  DIVDIVEQ.    (106)
+
+	.  reduce 106 (src line 822)
+
+
+state 134
 	equals_yield_expr_or_testlist_star_expr:  '='.yield_expr_or_testlist_star_expr 
 
 	NAME  shift 84
@@ -1866,67 +1930,67 @@ state 132
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	testlist_star_expr  goto 239
-	yield_expr  goto 238
-	yield_expr_or_testlist_star_expr  goto 237
+	testlist_star_expr  goto 247
+	yield_expr  goto 246
+	yield_expr_or_testlist_star_expr  goto 245
 	test_or_star_exprs  goto 49
 
-state 133
-	del_stmt:  DEL exprlist.    (105)
-
-	.  reduce 105 (src line 817)
-
-
-state 134
-	names:  names.',' NAME 
-	global_stmt:  GLOBAL names.    (146)
-
-	','  shift 240
-	.  reduce 146 (src line 1031)
-
-
 state 135
-	names:  NAME.    (144)
+	del_stmt:  DEL exprlist.    (107)
 
-	.  reduce 144 (src line 1020)
+	.  reduce 107 (src line 828)
 
 
 state 136
 	names:  names.',' NAME 
-	nonlocal_stmt:  NONLOCAL names.    (147)
+	global_stmt:  GLOBAL names.    (148)
 
-	','  shift 240
-	.  reduce 147 (src line 1037)
+	','  shift 248
+	.  reduce 148 (src line 1042)
 
 
 state 137
-	assert_stmt:  ASSERT test.    (150)
-	assert_stmt:  ASSERT test.',' test 
+	names:  NAME.    (146)
 
-	','  shift 241
-	.  reduce 150 (src line 1054)
+	.  reduce 146 (src line 1031)
 
 
 state 138
+	names:  names.',' NAME 
+	nonlocal_stmt:  NONLOCAL names.    (149)
+
+	','  shift 248
+	.  reduce 149 (src line 1048)
+
+
+state 139
+	assert_stmt:  ASSERT test.    (152)
+	assert_stmt:  ASSERT test.',' test 
+
+	','  shift 249
+	.  reduce 152 (src line 1065)
+
+
+state 140
 	decorator:  '@' dotted_name.optional_arglist_call NEWLINE 
 	dotted_name:  dotted_name.'.' NAME 
 	optional_arglist_call: .    (15)
 
-	'('  shift 232
-	'.'  shift 243
-	.  reduce 15 (src line 323)
+	'('  shift 239
+	'.'  shift 251
+	.  reduce 15 (src line 324)
 
-	optional_arglist_call  goto 242
+	optional_arglist_call  goto 250
 
-state 139
-	dotted_name:  NAME.    (142)
+state 141
+	dotted_name:  NAME.    (144)
 
-	.  reduce 142 (src line 1010)
+	.  reduce 144 (src line 1021)
 
 
-state 140
+state 142
 	test_or_star_exprs:  test_or_star_exprs ','.test_or_star_expr 
-	optional_comma:  ','.    (91)
+	optional_comma:  ','.    (93)
 
 	NAME  shift 84
 	STRING  shift 91
@@ -1944,7 +2008,7 @@ state 140
 	'*'  shift 63
 	'{'  shift 83
 	'~'  shift 78
-	.  reduce 91 (src line 755)
+	.  reduce 93 (src line 766)
 
 	strings  goto 86
 	expr  goto 69
@@ -1957,7 +2021,7 @@ state 140
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test_or_star_expr  goto 244
+	test_or_star_expr  goto 252
 	test  goto 59
 	not_test  goto 66
 	lambdef  goto 62
@@ -1965,97 +2029,97 @@ state 140
 	and_test  goto 64
 	comparison  goto 68
 
-state 141
-	testlist_star_expr:  test_or_star_exprs optional_comma.    (92)
-
-	.  reduce 92 (src line 760)
-
-
-state 142
-	return_stmt:  RETURN testlist.    (115)
-
-	.  reduce 115 (src line 869)
-
-
 state 143
-	raise_stmt:  RAISE test.    (118)
-	raise_stmt:  RAISE test.FROM test 
+	testlist_star_expr:  test_or_star_exprs optional_comma.    (94)
 
-	FROM  shift 245
-	.  reduce 118 (src line 885)
+	.  reduce 94 (src line 771)
 
 
 state 144
-	import_name:  IMPORT dotted_as_names.    (122)
-	dotted_as_names:  dotted_as_names.',' dotted_as_name 
+	return_stmt:  RETURN testlist_star_expr.    (117)
 
-	','  shift 246
-	.  reduce 122 (src line 904)
+	.  reduce 117 (src line 880)
 
 
 state 145
-	dotted_as_names:  dotted_as_name.    (140)
+	raise_stmt:  RAISE test.    (120)
+	raise_stmt:  RAISE test.FROM test 
 
-	.  reduce 140 (src line 999)
+	FROM  shift 253
+	.  reduce 120 (src line 896)
 
 
 state 146
-	dotted_as_name:  dotted_name.    (136)
-	dotted_as_name:  dotted_name.AS NAME 
-	dotted_name:  dotted_name.'.' NAME 
+	import_name:  IMPORT dotted_as_names.    (124)
+	dotted_as_names:  dotted_as_names.',' dotted_as_name 
 
-	AS  shift 247
-	'.'  shift 243
-	.  reduce 136 (src line 978)
+	','  shift 254
+	.  reduce 124 (src line 915)
 
 
 state 147
-	import_from:  FROM from_arg.IMPORT import_from_arg 
+	dotted_as_names:  dotted_as_name.    (142)
 
-	IMPORT  shift 248
-	.  error
+	.  reduce 142 (src line 1010)
 
 
 state 148
-	from_arg:  dotted_name.    (127)
+	dotted_as_name:  dotted_name.    (138)
+	dotted_as_name:  dotted_name.AS NAME 
 	dotted_name:  dotted_name.'.' NAME 
 
-	'.'  shift 243
-	.  reduce 127 (src line 931)
+	AS  shift 255
+	'.'  shift 251
+	.  reduce 138 (src line 989)
 
 
 state 149
-	dots:  dots.dot 
-	from_arg:  dots.dotted_name 
-	from_arg:  dots.    (129)
+	import_from:  FROM from_arg.IMPORT import_from_arg 
 
-	NAME  shift 139
-	ELIPSIS  shift 152
-	'.'  shift 151
-	.  reduce 129 (src line 942)
+	IMPORT  shift 256
+	.  error
 
-	dot  goto 249
-	dotted_name  goto 250
 
 state 150
-	dots:  dot.    (125)
+	from_arg:  dotted_name.    (129)
+	dotted_name:  dotted_name.'.' NAME 
 
-	.  reduce 125 (src line 921)
+	'.'  shift 251
+	.  reduce 129 (src line 942)
 
 
 state 151
-	dot:  '.'.    (123)
+	dots:  dots.dot 
+	from_arg:  dots.dotted_name 
+	from_arg:  dots.    (131)
 
-	.  reduce 123 (src line 911)
+	NAME  shift 141
+	ELIPSIS  shift 154
+	'.'  shift 153
+	.  reduce 131 (src line 953)
 
+	dot  goto 257
+	dotted_name  goto 258
 
 state 152
-	dot:  ELIPSIS.    (124)
+	dots:  dot.    (127)
 
-	.  reduce 124 (src line 916)
+	.  reduce 127 (src line 932)
 
 
 state 153
+	dot:  '.'.    (125)
+
+	.  reduce 125 (src line 922)
+
+
+state 154
+	dot:  ELIPSIS.    (126)
+
+	.  reduce 126 (src line 927)
+
+
+state 155
 	yield_expr:  YIELD FROM.test 
 
 	NAME  shift 84
@@ -2085,20 +2149,20 @@ state 153
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 251
+	test  goto 259
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
 
-state 154
-	yield_expr:  YIELD testlist.    (310)
+state 156
+	yield_expr:  YIELD testlist_star_expr.    (315)
 
-	.  reduce 310 (src line 1975)
+	.  reduce 315 (src line 1993)
 
 
-state 155
+state 157
 	test:  or_test IF.or_test ELSE test 
 
 	NAME  shift 84
@@ -2128,11 +2192,11 @@ state 155
 	power  goto 79
 	atom  goto 80
 	not_test  goto 66
-	or_test  goto 252
+	or_test  goto 260
 	and_test  goto 64
 	comparison  goto 68
 
-state 156
+state 158
 	or_test:  or_test OR.and_test 
 
 	NAME  shift 84
@@ -2162,18 +2226,18 @@ state 156
 	power  goto 79
 	atom  goto 80
 	not_test  goto 66
-	and_test  goto 253
+	and_test  goto 261
 	comparison  goto 68
 
-state 157
-	star_expr:  '*' expr.    (213)
+state 159
+	star_expr:  '*' expr.    (221)
 	expr:  expr.'|' xor_expr 
 
-	'|'  shift 179
-	.  reduce 213 (src line 1411)
+	'|'  shift 181
+	.  reduce 221 (src line 1454)
 
 
-state 158
+state 160
 	and_test:  and_test AND.not_test 
 
 	NAME  shift 84
@@ -2202,10 +2266,10 @@ state 158
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	not_test  goto 254
+	not_test  goto 262
 	comparison  goto 68
 
-state 159
+state 161
 	lambdef:  LAMBDA ':'.test 
 
 	NAME  shift 84
@@ -2235,79 +2299,79 @@ state 159
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 255
+	test  goto 263
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
 
-state 160
+state 162
 	lambdef:  LAMBDA varargslist.':' test 
 
-	':'  shift 256
+	':'  shift 264
 	.  error
 
 
-state 161
+state 163
 	vfpdeftests1:  vfpdeftests1.',' vfpdeftest 
 	varargslist:  vfpdeftests1.optional_comma 
 	varargslist:  vfpdeftests1.',' '*' optional_vfpdef vfpdeftests 
 	varargslist:  vfpdeftests1.',' '*' optional_vfpdef vfpdeftests ',' STARSTAR vfpdef 
 	varargslist:  vfpdeftests1.',' STARSTAR vfpdef 
-	optional_comma: .    (90)
+	optional_comma: .    (92)
 
-	','  shift 257
-	.  reduce 90 (src line 751)
+	','  shift 265
+	.  reduce 92 (src line 762)
 
-	optional_comma  goto 258
+	optional_comma  goto 266
 
-state 162
+state 164
 	varargslist:  '*'.optional_vfpdef vfpdeftests 
 	varargslist:  '*'.optional_vfpdef vfpdeftests ',' STARSTAR vfpdef 
 	optional_vfpdef: .    (52)
 
-	NAME  shift 166
-	.  reduce 52 (src line 548)
+	NAME  shift 168
+	.  reduce 52 (src line 551)
 
-	vfpdef  goto 260
-	optional_vfpdef  goto 259
-
-state 163
-	varargslist:  STARSTAR.vfpdef 
-
-	NAME  shift 166
-	.  error
-
-	vfpdef  goto 261
-
-state 164
-	vfpdeftests1:  vfpdeftest.    (50)
-
-	.  reduce 50 (src line 530)
-
+	vfpdef  goto 268
+	optional_vfpdef  goto 267
 
 state 165
-	vfpdeftest:  vfpdef.    (46)
-	vfpdeftest:  vfpdef.'=' test 
+	varargslist:  STARSTAR.vfpdef 
 
-	'='  shift 262
-	.  reduce 46 (src line 505)
+	NAME  shift 168
+	.  error
 
+	vfpdef  goto 269
 
 state 166
-	vfpdef:  NAME.    (61)
+	vfpdeftests1:  vfpdeftest.    (50)
 
-	.  reduce 61 (src line 588)
+	.  reduce 50 (src line 531)
 
 
 state 167
-	not_test:  NOT not_test.    (198)
+	vfpdeftest:  vfpdef.    (46)
+	vfpdeftest:  vfpdef.'=' test 
 
-	.  reduce 198 (src line 1335)
+	'='  shift 270
+	.  reduce 46 (src line 507)
 
 
 state 168
+	vfpdef:  NAME.    (61)
+
+	.  reduce 61 (src line 591)
+
+
+state 169
+	not_test:  NOT not_test.    (206)
+
+	.  reduce 206 (src line 1378)
+
+
+state 170
 	comparison:  comparison comp_op.expr 
 
 	NAME  shift 84
@@ -2326,7 +2390,7 @@ state 168
 	.  error
 
 	strings  goto 86
-	expr  goto 263
+	expr  goto 271
 	xor_expr  goto 70
 	and_expr  goto 71
 	shift_expr  goto 72
@@ -2336,70 +2400,70 @@ state 168
 	power  goto 79
 	atom  goto 80
 
-state 169
-	comp_op:  '<'.    (202)
-
-	.  reduce 202 (src line 1365)
-
-
-state 170
-	comp_op:  '>'.    (203)
-
-	.  reduce 203 (src line 1370)
-
-
 state 171
-	comp_op:  EQEQ.    (204)
+	comp_op:  '<'.    (210)
 
-	.  reduce 204 (src line 1374)
+	.  reduce 210 (src line 1408)
 
 
 state 172
-	comp_op:  GTEQ.    (205)
+	comp_op:  '>'.    (211)
 
-	.  reduce 205 (src line 1378)
+	.  reduce 211 (src line 1413)
 
 
 state 173
-	comp_op:  LTEQ.    (206)
+	comp_op:  EQEQ.    (212)
 
-	.  reduce 206 (src line 1382)
+	.  reduce 212 (src line 1417)
 
 
 state 174
-	comp_op:  LTGT.    (207)
+	comp_op:  GTEQ.    (213)
 
-	.  reduce 207 (src line 1386)
+	.  reduce 213 (src line 1421)
 
 
 state 175
-	comp_op:  PLINGEQ.    (208)
+	comp_op:  LTEQ.    (214)
 
-	.  reduce 208 (src line 1390)
+	.  reduce 214 (src line 1425)
 
 
 state 176
-	comp_op:  IN.    (209)
+	comp_op:  LTGT.    (215)
 
-	.  reduce 209 (src line 1394)
+	.  reduce 215 (src line 1429)
 
 
 state 177
-	comp_op:  NOT.IN 
+	comp_op:  PLINGEQ.    (216)
 
-	IN  shift 264
-	.  error
+	.  reduce 216 (src line 1433)
 
 
 state 178
-	comp_op:  IS.    (211)
-	comp_op:  IS.NOT 
+	comp_op:  IN.    (217)
 
-	NOT  shift 265
-	.  reduce 211 (src line 1402)
+	.  reduce 217 (src line 1437)
 
 
 state 179
+	comp_op:  NOT.IN 
+
+	IN  shift 272
+	.  error
+
+
+state 180
+	comp_op:  IS.    (219)
+	comp_op:  IS.NOT 
+
+	NOT  shift 273
+	.  reduce 219 (src line 1445)
+
+
+state 181
 	expr:  expr '|'.xor_expr 
 
 	NAME  shift 84
@@ -2418,7 +2482,7 @@ state 179
 	.  error
 
 	strings  goto 86
-	xor_expr  goto 266
+	xor_expr  goto 274
 	and_expr  goto 71
 	shift_expr  goto 72
 	arith_expr  goto 73
@@ -2427,7 +2491,7 @@ state 179
 	power  goto 79
 	atom  goto 80
 
-state 180
+state 182
 	xor_expr:  xor_expr '^'.and_expr 
 
 	NAME  shift 84
@@ -2446,7 +2510,7 @@ state 180
 	.  error
 
 	strings  goto 86
-	and_expr  goto 267
+	and_expr  goto 275
 	shift_expr  goto 72
 	arith_expr  goto 73
 	term  goto 74
@@ -2454,7 +2518,7 @@ state 180
 	power  goto 79
 	atom  goto 80
 
-state 181
+state 183
 	and_expr:  and_expr '&'.shift_expr 
 
 	NAME  shift 84
@@ -2473,14 +2537,14 @@ state 181
 	.  error
 
 	strings  goto 86
-	shift_expr  goto 268
+	shift_expr  goto 276
 	arith_expr  goto 73
 	term  goto 74
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
 
-state 182
+state 184
 	shift_expr:  shift_expr LTLT.arith_expr 
 
 	NAME  shift 84
@@ -2499,13 +2563,13 @@ state 182
 	.  error
 
 	strings  goto 86
-	arith_expr  goto 269
+	arith_expr  goto 277
 	term  goto 74
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
 
-state 183
+state 185
 	shift_expr:  shift_expr GTGT.arith_expr 
 
 	NAME  shift 84
@@ -2524,13 +2588,13 @@ state 183
 	.  error
 
 	strings  goto 86
-	arith_expr  goto 270
+	arith_expr  goto 278
 	term  goto 74
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
 
-state 184
+state 186
 	arith_expr:  arith_expr '+'.term 
 
 	NAME  shift 84
@@ -2549,12 +2613,12 @@ state 184
 	.  error
 
 	strings  goto 86
-	term  goto 271
+	term  goto 279
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
 
-state 185
+state 187
 	arith_expr:  arith_expr '-'.term 
 
 	NAME  shift 84
@@ -2573,12 +2637,12 @@ state 185
 	.  error
 
 	strings  goto 86
-	term  goto 272
+	term  goto 280
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
 
-state 186
+state 188
 	term:  term '*'.factor 
 
 	NAME  shift 84
@@ -2597,11 +2661,11 @@ state 186
 	.  error
 
 	strings  goto 86
-	factor  goto 273
+	factor  goto 281
 	power  goto 79
 	atom  goto 80
 
-state 187
+state 189
 	term:  term '/'.factor 
 
 	NAME  shift 84
@@ -2620,11 +2684,11 @@ state 187
 	.  error
 
 	strings  goto 86
-	factor  goto 274
+	factor  goto 282
 	power  goto 79
 	atom  goto 80
 
-state 188
+state 190
 	term:  term '%'.factor 
 
 	NAME  shift 84
@@ -2643,11 +2707,11 @@ state 188
 	.  error
 
 	strings  goto 86
-	factor  goto 275
+	factor  goto 283
 	power  goto 79
 	atom  goto 80
 
-state 189
+state 191
 	term:  term DIVDIV.factor 
 
 	NAME  shift 84
@@ -2666,196 +2730,247 @@ state 189
 	.  error
 
 	strings  goto 86
-	factor  goto 276
+	factor  goto 284
 	power  goto 79
 	atom  goto 80
 
-state 190
-	factor:  '+' factor.    (231)
-
-	.  reduce 231 (src line 1497)
-
-
-state 191
-	factor:  '-' factor.    (232)
-
-	.  reduce 232 (src line 1502)
-
-
 state 192
-	factor:  '~' factor.    (233)
+	factor:  '+' factor.    (239)
 
-	.  reduce 233 (src line 1506)
+	.  reduce 239 (src line 1540)
 
 
 state 193
-	power:  atom trailers.    (235)
-	power:  atom trailers.STARSTAR factor 
-	trailers:  trailers.trailer 
+	factor:  '-' factor.    (240)
 
-	STARSTAR  shift 277
-	'('  shift 279
-	'['  shift 280
-	'.'  shift 281
-	.  reduce 235 (src line 1515)
+	.  reduce 240 (src line 1545)
 
-	trailer  goto 278
 
 state 194
-	atom:  '(' ')'.    (241)
+	factor:  '~' factor.    (241)
 
 	.  reduce 241 (src line 1549)
 
 
 state 195
+	power:  atom trailers.    (243)
+	power:  atom trailers.STARSTAR factor 
+	trailers:  trailers.trailer 
+
+	STARSTAR  shift 285
+	'('  shift 287
+	'['  shift 288
+	'.'  shift 289
+	.  reduce 243 (src line 1558)
+
+	trailer  goto 286
+
+state 196
+	atom:  '(' ')'.    (249)
+
+	.  reduce 249 (src line 1592)
+
+
+state 197
 	atom:  '(' yield_expr.')' 
 
-	')'  shift 282
+	')'  shift 290
 	.  error
 
 
-state 196
-	test_or_star_exprs:  test_or_star_expr.    (86)
-	atom:  '(' test_or_star_expr.comp_for ')' 
-
-	FOR  shift 284
-	.  reduce 86 (src line 730)
-
-	comp_for  goto 283
-
-state 197
-	test_or_star_exprs:  test_or_star_exprs.',' test_or_star_expr 
-	atom:  '(' test_or_star_exprs.optional_comma ')' 
-	optional_comma: .    (90)
-
-	','  shift 140
-	.  reduce 90 (src line 751)
-
-	optional_comma  goto 285
-
 state 198
-	atom:  '[' ']'.    (245)
+	namedexpr_or_star_exprs:  namedexpr_or_star_expr.    (194)
+	atom:  '(' namedexpr_or_star_expr.comp_for ')' 
 
-	.  reduce 245 (src line 1566)
+	FOR  shift 292
+	.  reduce 194 (src line 1301)
 
+	comp_for  goto 291
 
 state 199
-	test_or_star_exprs:  test_or_star_expr.    (86)
-	atom:  '[' test_or_star_expr.comp_for ']' 
+	namedexpr_or_star_exprs:  namedexpr_or_star_exprs.',' namedexpr_or_star_expr 
+	atom:  '(' namedexpr_or_star_exprs.optional_comma ')' 
+	optional_comma: .    (92)
 
-	FOR  shift 284
-	.  reduce 86 (src line 730)
+	','  shift 293
+	.  reduce 92 (src line 762)
 
-	comp_for  goto 286
+	optional_comma  goto 294
 
 state 200
-	test_or_star_exprs:  test_or_star_exprs.',' test_or_star_expr 
-	atom:  '[' test_or_star_exprs.optional_comma ']' 
-	optional_comma: .    (90)
+	namedexpr_or_star_expr:  namedexpr_test.    (192)
 
-	','  shift 140
-	.  reduce 90 (src line 751)
+	.  reduce 192 (src line 1291)
 
-	optional_comma  goto 287
 
 state 201
-	atom:  '{' '}'.    (248)
+	namedexpr_or_star_expr:  star_expr.    (193)
 
-	.  reduce 248 (src line 1578)
+	.  reduce 193 (src line 1296)
 
 
 state 202
-	atom:  '{' dictorsetmaker.'}' 
+	atom:  '[' ']'.    (253)
 
-	'}'  shift 288
-	.  error
+	.  reduce 253 (src line 1610)
 
 
 state 203
-	test_colon_tests:  test_colon_tests.',' test ':' test 
-	dictorsetmaker:  test_colon_tests.optional_comma 
-	optional_comma: .    (90)
+	namedexpr_or_star_exprs:  namedexpr_or_star_expr.    (194)
+	atom:  '[' namedexpr_or_star_expr.comp_for ']' 
 
-	','  shift 289
-	.  reduce 90 (src line 751)
+	FOR  shift 292
+	.  reduce 194 (src line 1301)
 
-	optional_comma  goto 290
+	comp_for  goto 295
 
 state 204
-	tests:  test.    (148)
-	test_colon_tests:  test.':' test 
-	dictorsetmaker:  test.':' test comp_for 
-	dictorsetmaker:  test.comp_for 
+	namedexpr_or_star_exprs:  namedexpr_or_star_exprs.',' namedexpr_or_star_expr 
+	atom:  '[' namedexpr_or_star_exprs.optional_comma ']' 
+	optional_comma: .    (92)
 
-	FOR  shift 284
-	':'  shift 291
-	.  reduce 148 (src line 1043)
+	','  shift 293
+	.  reduce 92 (src line 762)
 
-	comp_for  goto 292
+	optional_comma  goto 296
 
 state 205
-	dictorsetmaker:  testlistraw.    (286)
+	atom:  '{' '}'.    (256)
 
-	.  reduce 286 (src line 1804)
+	.  reduce 256 (src line 1623)
 
 
 state 206
-	tests:  tests.',' test 
-	testlistraw:  tests.optional_comma 
-	optional_comma: .    (90)
+	atom:  '{' dictorsetmaker.'}' 
 
-	','  shift 214
-	.  reduce 90 (src line 751)
-
-	optional_comma  goto 293
-
-state 207
-	strings:  strings STRING.    (240)
-
-	.  reduce 240 (src line 1540)
-
-
-state 208
-	file_input:  nl_or_stmt ENDMARKER.    (6)
-
-	.  reduce 6 (src line 284)
-
-
-state 209
-	nl_or_stmt:  nl_or_stmt NEWLINE.    (8)
-
-	.  reduce 8 (src line 295)
-
-
-state 210
-	nl_or_stmt:  nl_or_stmt stmt.    (9)
-
-	.  reduce 9 (src line 298)
-
-
-state 211
-	stmt:  simple_stmt.    (62)
-
-	.  reduce 62 (src line 594)
-
-
-state 212
-	stmt:  compound_stmt.    (63)
-
-	.  reduce 63 (src line 599)
-
-
-state 213
-	eval_input:  testlist nls.ENDMARKER 
-	nls:  nls.NEWLINE 
-
-	NEWLINE  shift 295
-	ENDMARKER  shift 294
+	'}'  shift 297
 	.  error
 
 
+state 207
+	dict_items:  dict_items.',' dict_item 
+	dictorsetmaker:  dict_items.optional_comma 
+	optional_comma: .    (92)
+
+	','  shift 298
+	.  reduce 92 (src line 762)
+
+	optional_comma  goto 299
+
+state 208
+	dict_items:  dict_item.    (291)
+	dictorsetmaker:  dict_item.comp_for 
+
+	FOR  shift 292
+	.  reduce 291 (src line 1827)
+
+	comp_for  goto 300
+
+state 209
+	namedexpr_or_star_exprs:  namedexpr_or_star_exprs.',' namedexpr_or_star_expr 
+	dictorsetmaker:  namedexpr_or_star_exprs.optional_comma 
+	optional_comma: .    (92)
+
+	','  shift 293
+	.  reduce 92 (src line 762)
+
+	optional_comma  goto 301
+
+state 210
+	namedexpr_or_star_exprs:  namedexpr_or_star_expr.    (194)
+	dictorsetmaker:  namedexpr_or_star_expr.comp_for 
+
+	FOR  shift 292
+	.  reduce 194 (src line 1301)
+
+	comp_for  goto 302
+
+state 211
+	namedexpr_test:  test.    (190)
+	namedexpr_test:  test.COLONEQ test 
+	dict_item:  test.':' test 
+
+	COLONEQ  shift 225
+	':'  shift 303
+	.  reduce 190 (src line 1281)
+
+
+state 212
+	dict_item:  STARSTAR.expr 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	expr  goto 304
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+
+state 213
+	strings:  strings STRING.    (248)
+
+	.  reduce 248 (src line 1583)
+
+
 state 214
-	optional_comma:  ','.    (91)
+	file_input:  nl_or_stmt ENDMARKER.    (6)
+
+	.  reduce 6 (src line 285)
+
+
+state 215
+	nl_or_stmt:  nl_or_stmt NEWLINE.    (8)
+
+	.  reduce 8 (src line 296)
+
+
+state 216
+	nl_or_stmt:  nl_or_stmt stmt.    (9)
+
+	.  reduce 9 (src line 299)
+
+
+state 217
+	stmt:  simple_stmt.    (62)
+
+	.  reduce 62 (src line 597)
+
+
+state 218
+	stmt:  compound_stmt.    (63)
+
+	.  reduce 63 (src line 602)
+
+
+state 219
+	eval_input:  testlist nls.ENDMARKER 
+	nls:  nls.NEWLINE 
+
+	NEWLINE  shift 306
+	ENDMARKER  shift 305
+	.  error
+
+
+state 220
+	optional_comma:  ','.    (93)
 	tests:  tests ','.test 
 
 	NAME  shift 84
@@ -2873,7 +2988,7 @@ state 214
 	'-'  shift 77
 	'{'  shift 83
 	'~'  shift 78
-	.  reduce 91 (src line 755)
+	.  reduce 93 (src line 766)
 
 	strings  goto 86
 	expr  goto 69
@@ -2885,222 +3000,262 @@ state 214
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 296
+	test  goto 307
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-
-state 215
-	testlist:  tests optional_comma.    (280)
-
-	.  reduce 280 (src line 1760)
-
-
-state 216
-	small_stmts:  small_stmts ';' small_stmt.    (67)
-
-	.  reduce 67 (src line 612)
-
-
-state 217
-	simple_stmt:  small_stmts optional_semicolon NEWLINE.    (68)
-
-	.  reduce 68 (src line 617)
-
-
-state 218
-	if_stmt:  IF test ':'.suite elifs optional_else 
-
-	NEWLINE  shift 225
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	ASSERT  shift 47
-	BREAK  shift 50
-	CONTINUE  shift 51
-	DEL  shift 36
-	FROM  shift 56
-	GLOBAL  shift 45
-	IMPORT  shift 55
-	LAMBDA  shift 65
-	NONLOCAL  shift 46
-	NOT  shift 67
-	PASS  shift 37
-	RAISE  shift 53
-	RETURN  shift 52
-	YIELD  shift 58
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'*'  shift 63
-	'{'  shift 83
-	'~'  shift 78
-	.  error
-
-	strings  goto 86
-	simple_stmt  goto 224
-	small_stmts  goto 8
-	suite  goto 297
-	small_stmt  goto 17
-	expr_stmt  goto 26
-	del_stmt  goto 27
-	pass_stmt  goto 28
-	flow_stmt  goto 29
-	import_stmt  goto 30
-	global_stmt  goto 31
-	nonlocal_stmt  goto 32
-	assert_stmt  goto 33
-	break_stmt  goto 38
-	continue_stmt  goto 39
-	return_stmt  goto 40
-	raise_stmt  goto 41
-	yield_stmt  goto 42
-	import_name  goto 43
-	import_from  goto 44
-	expr  goto 69
-	star_expr  goto 60
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test_or_star_expr  goto 57
-	test  goto 59
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-	testlist_star_expr  goto 35
-	yield_expr  goto 54
-	test_or_star_exprs  goto 49
-
-state 219
-	while_stmt:  WHILE test ':'.suite optional_else 
-
-	NEWLINE  shift 225
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	ASSERT  shift 47
-	BREAK  shift 50
-	CONTINUE  shift 51
-	DEL  shift 36
-	FROM  shift 56
-	GLOBAL  shift 45
-	IMPORT  shift 55
-	LAMBDA  shift 65
-	NONLOCAL  shift 46
-	NOT  shift 67
-	PASS  shift 37
-	RAISE  shift 53
-	RETURN  shift 52
-	YIELD  shift 58
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'*'  shift 63
-	'{'  shift 83
-	'~'  shift 78
-	.  error
-
-	strings  goto 86
-	simple_stmt  goto 224
-	small_stmts  goto 8
-	suite  goto 298
-	small_stmt  goto 17
-	expr_stmt  goto 26
-	del_stmt  goto 27
-	pass_stmt  goto 28
-	flow_stmt  goto 29
-	import_stmt  goto 30
-	global_stmt  goto 31
-	nonlocal_stmt  goto 32
-	assert_stmt  goto 33
-	break_stmt  goto 38
-	continue_stmt  goto 39
-	return_stmt  goto 40
-	raise_stmt  goto 41
-	yield_stmt  goto 42
-	import_name  goto 43
-	import_from  goto 44
-	expr  goto 69
-	star_expr  goto 60
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test_or_star_expr  goto 57
-	test  goto 59
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-	testlist_star_expr  goto 35
-	yield_expr  goto 54
-	test_or_star_exprs  goto 49
-
-state 220
-	for_stmt:  FOR exprlist IN.testlist ':' suite optional_else 
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  error
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 97
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-	testlist  goto 299
-	tests  goto 96
 
 state 221
-	optional_comma:  ','.    (91)
+	testlist:  tests optional_comma.    (288)
+
+	.  reduce 288 (src line 1805)
+
+
+state 222
+	small_stmts:  small_stmts ';' small_stmt.    (67)
+
+	.  reduce 67 (src line 615)
+
+
+state 223
+	simple_stmt:  small_stmts optional_semicolon NEWLINE.    (68)
+
+	.  reduce 68 (src line 620)
+
+
+state 224
+	if_stmt:  IF namedexpr_test ':'.suite elifs optional_else 
+
+	NEWLINE  shift 232
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	ASSERT  shift 47
+	BREAK  shift 50
+	CONTINUE  shift 51
+	DEL  shift 36
+	FROM  shift 56
+	GLOBAL  shift 45
+	IMPORT  shift 55
+	LAMBDA  shift 65
+	NONLOCAL  shift 46
+	NOT  shift 67
+	PASS  shift 37
+	RAISE  shift 53
+	RETURN  shift 52
+	YIELD  shift 58
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'*'  shift 63
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	simple_stmt  goto 231
+	small_stmts  goto 8
+	suite  goto 308
+	small_stmt  goto 17
+	expr_stmt  goto 26
+	del_stmt  goto 27
+	pass_stmt  goto 28
+	flow_stmt  goto 29
+	import_stmt  goto 30
+	global_stmt  goto 31
+	nonlocal_stmt  goto 32
+	assert_stmt  goto 33
+	break_stmt  goto 38
+	continue_stmt  goto 39
+	return_stmt  goto 40
+	raise_stmt  goto 41
+	yield_stmt  goto 42
+	import_name  goto 43
+	import_from  goto 44
+	expr  goto 69
+	star_expr  goto 60
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test_or_star_expr  goto 57
+	test  goto 59
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+	testlist_star_expr  goto 35
+	yield_expr  goto 54
+	test_or_star_exprs  goto 49
+
+state 225
+	namedexpr_test:  test COLONEQ.test 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 309
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+
+state 226
+	while_stmt:  WHILE namedexpr_test ':'.suite optional_else 
+
+	NEWLINE  shift 232
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	ASSERT  shift 47
+	BREAK  shift 50
+	CONTINUE  shift 51
+	DEL  shift 36
+	FROM  shift 56
+	GLOBAL  shift 45
+	IMPORT  shift 55
+	LAMBDA  shift 65
+	NONLOCAL  shift 46
+	NOT  shift 67
+	PASS  shift 37
+	RAISE  shift 53
+	RETURN  shift 52
+	YIELD  shift 58
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'*'  shift 63
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	simple_stmt  goto 231
+	small_stmts  goto 8
+	suite  goto 310
+	small_stmt  goto 17
+	expr_stmt  goto 26
+	del_stmt  goto 27
+	pass_stmt  goto 28
+	flow_stmt  goto 29
+	import_stmt  goto 30
+	global_stmt  goto 31
+	nonlocal_stmt  goto 32
+	assert_stmt  goto 33
+	break_stmt  goto 38
+	continue_stmt  goto 39
+	return_stmt  goto 40
+	raise_stmt  goto 41
+	yield_stmt  goto 42
+	import_name  goto 43
+	import_from  goto 44
+	expr  goto 69
+	star_expr  goto 60
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test_or_star_expr  goto 57
+	test  goto 59
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+	testlist_star_expr  goto 35
+	yield_expr  goto 54
+	test_or_star_exprs  goto 49
+
+state 227
+	for_stmt:  FOR exprlist IN.testlist_star_expr ':' suite optional_else 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'*'  shift 63
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	expr  goto 69
+	star_expr  goto 60
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test_or_star_expr  goto 57
+	test  goto 59
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+	testlist_star_expr  goto 311
+	test_or_star_exprs  goto 49
+
+state 228
+	optional_comma:  ','.    (93)
 	expr_or_star_exprs:  expr_or_star_exprs ','.expr_or_star_expr 
 
 	NAME  shift 84
@@ -3117,12 +3272,12 @@ state 221
 	'*'  shift 63
 	'{'  shift 83
 	'~'  shift 78
-	.  reduce 91 (src line 755)
+	.  reduce 93 (src line 766)
 
 	strings  goto 86
-	expr_or_star_expr  goto 300
-	expr  goto 106
-	star_expr  goto 107
+	expr_or_star_expr  goto 312
+	expr  goto 107
+	star_expr  goto 108
 	xor_expr  goto 70
 	and_expr  goto 71
 	shift_expr  goto 72
@@ -3132,37 +3287,37 @@ state 221
 	power  goto 79
 	atom  goto 80
 
-state 222
-	exprlist:  expr_or_star_exprs optional_comma.    (279)
+state 229
+	exprlist:  expr_or_star_exprs optional_comma.    (287)
 
-	.  reduce 279 (src line 1753)
+	.  reduce 287 (src line 1798)
 
 
-state 223
+state 230
 	try_stmt:  TRY ':' suite.except_clauses 
 	try_stmt:  TRY ':' suite.except_clauses ELSE ':' suite 
 	try_stmt:  TRY ':' suite.except_clauses FINALLY ':' suite 
 	try_stmt:  TRY ':' suite.except_clauses ELSE ':' suite FINALLY ':' suite 
-	except_clauses: .    (167)
+	except_clauses: .    (169)
 
-	.  reduce 167 (src line 1159)
+	.  reduce 169 (src line 1170)
 
-	except_clauses  goto 301
+	except_clauses  goto 313
 
-state 224
-	suite:  simple_stmt.    (183)
+state 231
+	suite:  simple_stmt.    (185)
 
-	.  reduce 183 (src line 1245)
+	.  reduce 185 (src line 1256)
 
 
-state 225
+state 232
 	suite:  NEWLINE.INDENT stmts DEDENT 
 
-	INDENT  shift 302
+	INDENT  shift 314
 	.  error
 
 
-state 226
+state 233
 	with_items:  with_items ','.with_item 
 
 	NAME  shift 84
@@ -3192,18 +3347,18 @@ state 226
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 111
+	test  goto 112
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	with_item  goto 303
+	with_item  goto 315
 
-state 227
+state 234
 	with_stmt:  WITH with_items ':'.suite 
 
-	NEWLINE  shift 225
+	NEWLINE  shift 232
 	NAME  shift 84
 	STRING  shift 91
 	NUMBER  shift 85
@@ -3235,9 +3390,9 @@ state 227
 	.  error
 
 	strings  goto 86
-	simple_stmt  goto 224
+	simple_stmt  goto 231
 	small_stmts  goto 8
-	suite  goto 304
+	suite  goto 316
 	small_stmt  goto 17
 	expr_stmt  goto 26
 	del_stmt  goto 27
@@ -3275,7 +3430,7 @@ state 227
 	yield_expr  goto 54
 	test_or_star_exprs  goto 49
 
-state 228
+state 235
 	with_item:  test AS.expr 
 
 	NAME  shift 84
@@ -3294,7 +3449,7 @@ state 228
 	.  error
 
 	strings  goto 86
-	expr  goto 305
+	expr  goto 317
 	xor_expr  goto 70
 	and_expr  goto 71
 	shift_expr  goto 72
@@ -3304,45 +3459,45 @@ state 228
 	power  goto 79
 	atom  goto 80
 
-state 229
+state 236
 	funcdef:  DEF NAME parameters.optional_return_type ':' suite 
 	optional_return_type: .    (23)
 
-	MINUSGT  shift 307
-	.  reduce 23 (src line 381)
+	MINUSGT  shift 319
+	.  reduce 23 (src line 382)
 
-	optional_return_type  goto 306
+	optional_return_type  goto 318
 
-state 230
+state 237
 	parameters:  '('.optional_typedargslist ')' 
 	optional_typedargslist: .    (27)
 
-	NAME  shift 315
-	STARSTAR  shift 312
-	'*'  shift 311
-	.  reduce 27 (src line 402)
+	NAME  shift 327
+	STARSTAR  shift 324
+	'*'  shift 323
+	.  reduce 27 (src line 403)
 
-	tfpdeftest  goto 313
-	tfpdef  goto 314
-	tfpdeftests1  goto 310
-	optional_typedargslist  goto 308
-	typedargslist  goto 309
+	tfpdeftest  goto 325
+	tfpdef  goto 326
+	tfpdeftests1  goto 322
+	optional_typedargslist  goto 320
+	typedargslist  goto 321
 
-state 231
+state 238
 	classdef:  CLASS NAME optional_arglist_call.':' suite 
 
-	':'  shift 316
+	':'  shift 328
 	.  error
 
 
-state 232
+state 239
 	optional_arglist_call:  '('.optional_arglist ')' 
 	optional_arglist: .    (13)
-	optional_arguments: .    (291)
 
 	NAME  shift 84
 	STRING  shift 91
 	NUMBER  shift 85
+	STARSTAR  shift 335
 	ELIPSIS  shift 87
 	FALSE  shift 90
 	NONE  shift 88
@@ -3350,13 +3505,13 @@ state 232
 	LAMBDA  shift 65
 	NOT  shift 67
 	'('  shift 81
-	')'  reduce 13 (src line 314)
 	'['  shift 82
 	'+'  shift 76
 	'-'  shift 77
+	'*'  shift 334
 	'{'  shift 83
 	'~'  shift 78
-	.  reduce 291 (src line 1838)
+	.  reduce 13 (src line 315)
 
 	strings  goto 86
 	expr  goto 69
@@ -3368,37 +3523,36 @@ state 232
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 322
+	test  goto 333
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	argument  goto 321
-	arguments  goto 319
-	optional_arguments  goto 320
-	arglist  goto 318
-	optional_arglist  goto 317
+	argument  goto 332
+	arguments  goto 331
+	arglist  goto 330
+	optional_arglist  goto 329
 
-state 233
+state 240
 	expr_stmt:  testlist_star_expr augassign yield_expr_or_testlist.    (77)
 
-	.  reduce 77 (src line 678)
+	.  reduce 77 (src line 681)
 
 
-state 234
-	yield_expr_or_testlist:  yield_expr.    (80)
+state 241
+	yield_expr_or_testlist:  yield_expr.    (82)
 
-	.  reduce 80 (src line 699)
-
-
-state 235
-	yield_expr_or_testlist:  testlist.    (81)
-
-	.  reduce 81 (src line 704)
+	.  reduce 82 (src line 710)
 
 
-state 236
+state 242
+	yield_expr_or_testlist:  testlist.    (83)
+
+	.  reduce 83 (src line 715)
+
+
+state 243
 	equals_yield_expr_or_testlist_star_expr:  equals_yield_expr_or_testlist_star_expr '='.yield_expr_or_testlist_star_expr 
 
 	NAME  shift 84
@@ -3438,37 +3592,45 @@ state 236
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	testlist_star_expr  goto 239
-	yield_expr  goto 238
-	yield_expr_or_testlist_star_expr  goto 323
+	testlist_star_expr  goto 247
+	yield_expr  goto 246
+	yield_expr_or_testlist_star_expr  goto 336
 	test_or_star_exprs  goto 49
 
-state 237
-	equals_yield_expr_or_testlist_star_expr:  '=' yield_expr_or_testlist_star_expr.    (84)
+state 244
+	expr_stmt:  testlist_star_expr ':' test.    (79)
+	expr_stmt:  testlist_star_expr ':' test.'=' yield_expr_or_testlist_star_expr 
 
-	.  reduce 84 (src line 719)
-
-
-state 238
-	yield_expr_or_testlist_star_expr:  yield_expr.    (82)
-
-	.  reduce 82 (src line 709)
+	'='  shift 337
+	.  reduce 79 (src line 697)
 
 
-state 239
-	yield_expr_or_testlist_star_expr:  testlist_star_expr.    (83)
+state 245
+	equals_yield_expr_or_testlist_star_expr:  '=' yield_expr_or_testlist_star_expr.    (86)
 
-	.  reduce 83 (src line 714)
+	.  reduce 86 (src line 730)
 
 
-state 240
+state 246
+	yield_expr_or_testlist_star_expr:  yield_expr.    (84)
+
+	.  reduce 84 (src line 720)
+
+
+state 247
+	yield_expr_or_testlist_star_expr:  testlist_star_expr.    (85)
+
+	.  reduce 85 (src line 725)
+
+
+state 248
 	names:  names ','.NAME 
 
-	NAME  shift 324
+	NAME  shift 338
 	.  error
 
 
-state 241
+state 249
 	assert_stmt:  ASSERT test ','.test 
 
 	NAME  shift 84
@@ -3498,34 +3660,34 @@ state 241
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 325
+	test  goto 339
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
 
-state 242
+state 250
 	decorator:  '@' dotted_name optional_arglist_call.NEWLINE 
 
-	NEWLINE  shift 326
+	NEWLINE  shift 340
 	.  error
 
 
-state 243
+state 251
 	dotted_name:  dotted_name '.'.NAME 
 
-	NAME  shift 327
+	NAME  shift 341
 	.  error
 
 
-state 244
-	test_or_star_exprs:  test_or_star_exprs ',' test_or_star_expr.    (87)
+state 252
+	test_or_star_exprs:  test_or_star_exprs ',' test_or_star_expr.    (89)
 
-	.  reduce 87 (src line 736)
+	.  reduce 89 (src line 747)
 
 
-state 245
+state 253
 	raise_stmt:  RAISE test FROM.test 
 
 	NAME  shift 84
@@ -3555,91 +3717,91 @@ state 245
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 328
+	test  goto 342
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
 
-state 246
+state 254
 	dotted_as_names:  dotted_as_names ','.dotted_as_name 
 
-	NAME  shift 139
+	NAME  shift 141
 	.  error
 
-	dotted_name  goto 146
-	dotted_as_name  goto 329
-
-state 247
-	dotted_as_name:  dotted_name AS.NAME 
-
-	NAME  shift 330
-	.  error
-
-
-state 248
-	import_from:  FROM from_arg IMPORT.import_from_arg 
-
-	NAME  shift 336
-	'('  shift 333
-	'*'  shift 332
-	.  error
-
-	import_as_name  goto 335
-	import_as_names  goto 334
-	import_from_arg  goto 331
-
-state 249
-	dots:  dots dot.    (126)
-
-	.  reduce 126 (src line 926)
-
-
-state 250
-	from_arg:  dots dotted_name.    (128)
-	dotted_name:  dotted_name.'.' NAME 
-
-	'.'  shift 243
-	.  reduce 128 (src line 937)
-
-
-state 251
-	yield_expr:  YIELD FROM test.    (309)
-
-	.  reduce 309 (src line 1971)
-
-
-state 252
-	test:  or_test IF or_test.ELSE test 
-	or_test:  or_test.OR and_test 
-
-	ELSE  shift 337
-	OR  shift 156
-	.  error
-
-
-state 253
-	or_test:  or_test OR and_test.    (195)
-	and_test:  and_test.AND not_test 
-
-	AND  shift 158
-	.  reduce 195 (src line 1307)
-
-
-state 254
-	and_test:  and_test AND not_test.    (197)
-
-	.  reduce 197 (src line 1324)
-
+	dotted_name  goto 148
+	dotted_as_name  goto 343
 
 state 255
-	lambdef:  LAMBDA ':' test.    (190)
+	dotted_as_name:  dotted_name AS.NAME 
 
-	.  reduce 190 (src line 1279)
+	NAME  shift 344
+	.  error
 
 
 state 256
+	import_from:  FROM from_arg IMPORT.import_from_arg 
+
+	NAME  shift 350
+	'('  shift 347
+	'*'  shift 346
+	.  error
+
+	import_as_name  goto 349
+	import_as_names  goto 348
+	import_from_arg  goto 345
+
+state 257
+	dots:  dots dot.    (128)
+
+	.  reduce 128 (src line 937)
+
+
+state 258
+	from_arg:  dots dotted_name.    (130)
+	dotted_name:  dotted_name.'.' NAME 
+
+	'.'  shift 251
+	.  reduce 130 (src line 948)
+
+
+state 259
+	yield_expr:  YIELD FROM test.    (314)
+
+	.  reduce 314 (src line 1989)
+
+
+state 260
+	test:  or_test IF or_test.ELSE test 
+	or_test:  or_test.OR and_test 
+
+	ELSE  shift 351
+	OR  shift 158
+	.  error
+
+
+state 261
+	or_test:  or_test OR and_test.    (203)
+	and_test:  and_test.AND not_test 
+
+	AND  shift 160
+	.  reduce 203 (src line 1350)
+
+
+state 262
+	and_test:  and_test AND not_test.    (205)
+
+	.  reduce 205 (src line 1367)
+
+
+state 263
+	lambdef:  LAMBDA ':' test.    (198)
+
+	.  reduce 198 (src line 1322)
+
+
+state 264
 	lambdef:  LAMBDA varargslist ':'.test 
 
 	NAME  shift 84
@@ -3669,56 +3831,56 @@ state 256
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 338
+	test  goto 352
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
 
-state 257
+state 265
 	vfpdeftests1:  vfpdeftests1 ','.vfpdeftest 
 	varargslist:  vfpdeftests1 ','.'*' optional_vfpdef vfpdeftests 
 	varargslist:  vfpdeftests1 ','.'*' optional_vfpdef vfpdeftests ',' STARSTAR vfpdef 
 	varargslist:  vfpdeftests1 ','.STARSTAR vfpdef 
-	optional_comma:  ','.    (91)
+	optional_comma:  ','.    (93)
 
-	NAME  shift 166
-	STARSTAR  shift 341
-	'*'  shift 340
-	.  reduce 91 (src line 755)
+	NAME  shift 168
+	STARSTAR  shift 355
+	'*'  shift 354
+	.  reduce 93 (src line 766)
 
-	vfpdeftest  goto 339
-	vfpdef  goto 165
+	vfpdeftest  goto 353
+	vfpdef  goto 167
 
-state 258
+state 266
 	varargslist:  vfpdeftests1 optional_comma.    (54)
 
-	.  reduce 54 (src line 558)
+	.  reduce 54 (src line 561)
 
 
-state 259
+state 267
 	varargslist:  '*' optional_vfpdef.vfpdeftests 
 	varargslist:  '*' optional_vfpdef.vfpdeftests ',' STARSTAR vfpdef 
 	vfpdeftests: .    (48)
 
-	.  reduce 48 (src line 517)
+	.  reduce 48 (src line 519)
 
-	vfpdeftests  goto 342
+	vfpdeftests  goto 356
 
-state 260
+state 268
 	optional_vfpdef:  vfpdef.    (53)
 
-	.  reduce 53 (src line 552)
+	.  reduce 53 (src line 555)
 
 
-state 261
+state 269
 	varargslist:  STARSTAR vfpdef.    (60)
 
-	.  reduce 60 (src line 583)
+	.  reduce 60 (src line 586)
 
 
-state 262
+state 270
 	vfpdeftest:  vfpdef '='.test 
 
 	NAME  shift 84
@@ -3748,132 +3910,132 @@ state 262
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 343
+	test  goto 357
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
 
-state 263
-	comparison:  comparison comp_op expr.    (201)
+state 271
+	comparison:  comparison comp_op expr.    (209)
 	expr:  expr.'|' xor_expr 
 
-	'|'  shift 179
-	.  reduce 201 (src line 1351)
-
-
-state 264
-	comp_op:  NOT IN.    (210)
-
-	.  reduce 210 (src line 1398)
-
-
-state 265
-	comp_op:  IS NOT.    (212)
-
-	.  reduce 212 (src line 1406)
-
-
-state 266
-	expr:  expr '|' xor_expr.    (215)
-	xor_expr:  xor_expr.'^' and_expr 
-
-	'^'  shift 180
-	.  reduce 215 (src line 1422)
-
-
-state 267
-	xor_expr:  xor_expr '^' and_expr.    (217)
-	and_expr:  and_expr.'&' shift_expr 
-
-	'&'  shift 181
-	.  reduce 217 (src line 1432)
-
-
-state 268
-	and_expr:  and_expr '&' shift_expr.    (219)
-	shift_expr:  shift_expr.LTLT arith_expr 
-	shift_expr:  shift_expr.GTGT arith_expr 
-
-	LTLT  shift 182
-	GTGT  shift 183
-	.  reduce 219 (src line 1442)
-
-
-state 269
-	shift_expr:  shift_expr LTLT arith_expr.    (221)
-	arith_expr:  arith_expr.'+' term 
-	arith_expr:  arith_expr.'-' term 
-
-	'+'  shift 184
-	'-'  shift 185
-	.  reduce 221 (src line 1452)
-
-
-state 270
-	shift_expr:  shift_expr GTGT arith_expr.    (222)
-	arith_expr:  arith_expr.'+' term 
-	arith_expr:  arith_expr.'-' term 
-
-	'+'  shift 184
-	'-'  shift 185
-	.  reduce 222 (src line 1456)
-
-
-state 271
-	arith_expr:  arith_expr '+' term.    (224)
-	term:  term.'*' factor 
-	term:  term.'/' factor 
-	term:  term.'%' factor 
-	term:  term.DIVDIV factor 
-
-	DIVDIV  shift 189
-	'*'  shift 186
-	'/'  shift 187
-	'%'  shift 188
-	.  reduce 224 (src line 1466)
+	'|'  shift 181
+	.  reduce 209 (src line 1394)
 
 
 state 272
-	arith_expr:  arith_expr '-' term.    (225)
+	comp_op:  NOT IN.    (218)
+
+	.  reduce 218 (src line 1441)
+
+
+state 273
+	comp_op:  IS NOT.    (220)
+
+	.  reduce 220 (src line 1449)
+
+
+state 274
+	expr:  expr '|' xor_expr.    (223)
+	xor_expr:  xor_expr.'^' and_expr 
+
+	'^'  shift 182
+	.  reduce 223 (src line 1465)
+
+
+state 275
+	xor_expr:  xor_expr '^' and_expr.    (225)
+	and_expr:  and_expr.'&' shift_expr 
+
+	'&'  shift 183
+	.  reduce 225 (src line 1475)
+
+
+state 276
+	and_expr:  and_expr '&' shift_expr.    (227)
+	shift_expr:  shift_expr.LTLT arith_expr 
+	shift_expr:  shift_expr.GTGT arith_expr 
+
+	LTLT  shift 184
+	GTGT  shift 185
+	.  reduce 227 (src line 1485)
+
+
+state 277
+	shift_expr:  shift_expr LTLT arith_expr.    (229)
+	arith_expr:  arith_expr.'+' term 
+	arith_expr:  arith_expr.'-' term 
+
+	'+'  shift 186
+	'-'  shift 187
+	.  reduce 229 (src line 1495)
+
+
+state 278
+	shift_expr:  shift_expr GTGT arith_expr.    (230)
+	arith_expr:  arith_expr.'+' term 
+	arith_expr:  arith_expr.'-' term 
+
+	'+'  shift 186
+	'-'  shift 187
+	.  reduce 230 (src line 1499)
+
+
+state 279
+	arith_expr:  arith_expr '+' term.    (232)
 	term:  term.'*' factor 
 	term:  term.'/' factor 
 	term:  term.'%' factor 
 	term:  term.DIVDIV factor 
 
-	DIVDIV  shift 189
-	'*'  shift 186
-	'/'  shift 187
-	'%'  shift 188
-	.  reduce 225 (src line 1470)
+	DIVDIV  shift 191
+	'*'  shift 188
+	'/'  shift 189
+	'%'  shift 190
+	.  reduce 232 (src line 1509)
 
 
-state 273
-	term:  term '*' factor.    (227)
+state 280
+	arith_expr:  arith_expr '-' term.    (233)
+	term:  term.'*' factor 
+	term:  term.'/' factor 
+	term:  term.'%' factor 
+	term:  term.DIVDIV factor 
 
-	.  reduce 227 (src line 1480)
-
-
-state 274
-	term:  term '/' factor.    (228)
-
-	.  reduce 228 (src line 1484)
-
-
-state 275
-	term:  term '%' factor.    (229)
-
-	.  reduce 229 (src line 1488)
+	DIVDIV  shift 191
+	'*'  shift 188
+	'/'  shift 189
+	'%'  shift 190
+	.  reduce 233 (src line 1513)
 
 
-state 276
-	term:  term DIVDIV factor.    (230)
+state 281
+	term:  term '*' factor.    (235)
 
-	.  reduce 230 (src line 1492)
+	.  reduce 235 (src line 1523)
 
 
-state 277
+state 282
+	term:  term '/' factor.    (236)
+
+	.  reduce 236 (src line 1527)
+
+
+state 283
+	term:  term '%' factor.    (237)
+
+	.  reduce 237 (src line 1531)
+
+
+state 284
+	term:  term DIVDIV factor.    (238)
+
+	.  reduce 238 (src line 1535)
+
+
+state 285
 	power:  atom trailers STARSTAR.factor 
 
 	NAME  shift 84
@@ -3892,24 +4054,24 @@ state 277
 	.  error
 
 	strings  goto 86
-	factor  goto 344
+	factor  goto 358
 	power  goto 79
 	atom  goto 80
 
-state 278
-	trailers:  trailers trailer.    (238)
+state 286
+	trailers:  trailers trailer.    (246)
 
-	.  reduce 238 (src line 1530)
+	.  reduce 246 (src line 1573)
 
 
-state 279
+state 287
 	trailer:  '('.')' 
 	trailer:  '('.arglist ')' 
-	optional_arguments: .    (291)
 
 	NAME  shift 84
 	STRING  shift 91
 	NUMBER  shift 85
+	STARSTAR  shift 335
 	ELIPSIS  shift 87
 	FALSE  shift 90
 	NONE  shift 88
@@ -3917,13 +4079,14 @@ state 279
 	LAMBDA  shift 65
 	NOT  shift 67
 	'('  shift 81
-	')'  shift 345
+	')'  shift 359
 	'['  shift 82
 	'+'  shift 76
 	'-'  shift 77
+	'*'  shift 334
 	'{'  shift 83
 	'~'  shift 78
-	.  reduce 291 (src line 1838)
+	.  error
 
 	strings  goto 86
 	expr  goto 69
@@ -3935,18 +4098,17 @@ state 279
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 322
+	test  goto 333
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	argument  goto 321
-	arguments  goto 319
-	optional_arguments  goto 320
-	arglist  goto 346
+	argument  goto 332
+	arguments  goto 331
+	arglist  goto 360
 
-state 280
+state 288
 	trailer:  '['.subscriptlist ']' 
 
 	NAME  shift 84
@@ -3960,7 +4122,7 @@ state 280
 	NOT  shift 67
 	'('  shift 81
 	'['  shift 82
-	':'  shift 351
+	':'  shift 365
 	'+'  shift 76
 	'-'  shift 77
 	'{'  shift 83
@@ -3968,6 +4130,7 @@ state 280
 	.  error
 
 	strings  goto 86
+	namedexpr_test  goto 364
 	expr  goto 69
 	xor_expr  goto 70
 	and_expr  goto 71
@@ -3977,37 +4140,37 @@ state 280
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 350
+	test  goto 366
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	subscript  goto 349
-	subscriptlist  goto 347
-	subscripts  goto 348
+	subscript  goto 363
+	subscriptlist  goto 361
+	subscripts  goto 362
 
-state 281
+state 289
 	trailer:  '.'.NAME 
 
-	NAME  shift 352
+	NAME  shift 367
 	.  error
 
 
-state 282
-	atom:  '(' yield_expr ')'.    (242)
+state 290
+	atom:  '(' yield_expr ')'.    (250)
 
-	.  reduce 242 (src line 1554)
+	.  reduce 250 (src line 1597)
 
 
-state 283
-	atom:  '(' test_or_star_expr comp_for.')' 
+state 291
+	atom:  '(' namedexpr_or_star_expr comp_for.')' 
 
-	')'  shift 353
+	')'  shift 368
 	.  error
 
 
-state 284
+state 292
 	comp_for:  FOR.exprlist IN or_test 
 	comp_for:  FOR.exprlist IN or_test comp_iter 
 
@@ -4028,9 +4191,9 @@ state 284
 	.  error
 
 	strings  goto 86
-	expr_or_star_expr  goto 105
-	expr  goto 106
-	star_expr  goto 107
+	expr_or_star_expr  goto 106
+	expr  goto 107
+	star_expr  goto 108
 	xor_expr  goto 70
 	and_expr  goto 71
 	shift_expr  goto 72
@@ -4039,193 +4202,256 @@ state 284
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	exprlist  goto 354
-	expr_or_star_exprs  goto 104
-
-state 285
-	atom:  '(' test_or_star_exprs optional_comma.')' 
-
-	')'  shift 355
-	.  error
-
-
-state 286
-	atom:  '[' test_or_star_expr comp_for.']' 
-
-	']'  shift 356
-	.  error
-
-
-state 287
-	atom:  '[' test_or_star_exprs optional_comma.']' 
-
-	']'  shift 357
-	.  error
-
-
-state 288
-	atom:  '{' dictorsetmaker '}'.    (249)
-
-	.  reduce 249 (src line 1582)
-
-
-state 289
-	optional_comma:  ','.    (91)
-	test_colon_tests:  test_colon_tests ','.test ':' test 
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  reduce 91 (src line 755)
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 358
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-
-state 290
-	dictorsetmaker:  test_colon_tests optional_comma.    (284)
-
-	.  reduce 284 (src line 1789)
-
-
-state 291
-	test_colon_tests:  test ':'.test 
-	dictorsetmaker:  test ':'.test comp_for 
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  error
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 359
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-
-state 292
-	dictorsetmaker:  test comp_for.    (287)
-
-	.  reduce 287 (src line 1808)
-
+	exprlist  goto 369
+	expr_or_star_exprs  goto 105
 
 state 293
-	testlistraw:  tests optional_comma.    (281)
+	optional_comma:  ','.    (93)
+	namedexpr_or_star_exprs:  namedexpr_or_star_exprs ','.namedexpr_or_star_expr 
 
-	.  reduce 281 (src line 1771)
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'*'  shift 63
+	'{'  shift 83
+	'~'  shift 78
+	.  reduce 93 (src line 766)
 
+	strings  goto 86
+	namedexpr_test  goto 200
+	namedexpr_or_star_expr  goto 370
+	expr  goto 69
+	star_expr  goto 201
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 102
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
 
 state 294
-	eval_input:  testlist nls ENDMARKER.    (10)
+	atom:  '(' namedexpr_or_star_exprs optional_comma.')' 
 
-	.  reduce 10 (src line 304)
+	')'  shift 371
+	.  error
 
 
 state 295
-	nls:  nls NEWLINE.    (12)
+	atom:  '[' namedexpr_or_star_expr comp_for.']' 
 
-	.  reduce 12 (src line 312)
-
-
-state 296
-	tests:  tests ',' test.    (149)
-
-	.  reduce 149 (src line 1049)
-
-
-state 297
-	if_stmt:  IF test ':' suite.elifs optional_else 
-	elifs: .    (160)
-
-	.  reduce 160 (src line 1098)
-
-	elifs  goto 360
-
-state 298
-	while_stmt:  WHILE test ':' suite.optional_else 
-	optional_else: .    (162)
-
-	ELSE  shift 362
-	.  reduce 162 (src line 1115)
-
-	optional_else  goto 361
-
-state 299
-	for_stmt:  FOR exprlist IN testlist.':' suite optional_else 
-
-	':'  shift 363
+	']'  shift 372
 	.  error
 
 
-state 300
-	expr_or_star_exprs:  expr_or_star_exprs ',' expr_or_star_expr.    (278)
+state 296
+	atom:  '[' namedexpr_or_star_exprs optional_comma.']' 
 
-	.  reduce 278 (src line 1748)
+	']'  shift 373
+	.  error
+
+
+state 297
+	atom:  '{' dictorsetmaker '}'.    (257)
+
+	.  reduce 257 (src line 1627)
+
+
+state 298
+	optional_comma:  ','.    (93)
+	dict_items:  dict_items ','.dict_item 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	STARSTAR  shift 212
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  reduce 93 (src line 766)
+
+	strings  goto 86
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 375
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+	dict_item  goto 374
+
+state 299
+	dictorsetmaker:  dict_items optional_comma.    (293)
+
+	.  reduce 293 (src line 1837)
+
+
+state 300
+	dictorsetmaker:  dict_item comp_for.    (294)
+
+	.  reduce 294 (src line 1848)
 
 
 state 301
+	dictorsetmaker:  namedexpr_or_star_exprs optional_comma.    (295)
+
+	.  reduce 295 (src line 1855)
+
+
+state 302
+	dictorsetmaker:  namedexpr_or_star_expr comp_for.    (296)
+
+	.  reduce 296 (src line 1859)
+
+
+state 303
+	dict_item:  test ':'.test 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 376
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+
+state 304
+	expr:  expr.'|' xor_expr 
+	dict_item:  STARSTAR expr.    (290)
+
+	'|'  shift 181
+	.  reduce 290 (src line 1822)
+
+
+state 305
+	eval_input:  testlist nls ENDMARKER.    (10)
+
+	.  reduce 10 (src line 305)
+
+
+state 306
+	nls:  nls NEWLINE.    (12)
+
+	.  reduce 12 (src line 313)
+
+
+state 307
+	tests:  tests ',' test.    (151)
+
+	.  reduce 151 (src line 1060)
+
+
+state 308
+	if_stmt:  IF namedexpr_test ':' suite.elifs optional_else 
+	elifs: .    (162)
+
+	.  reduce 162 (src line 1109)
+
+	elifs  goto 377
+
+state 309
+	namedexpr_test:  test COLONEQ test.    (191)
+
+	.  reduce 191 (src line 1286)
+
+
+state 310
+	while_stmt:  WHILE namedexpr_test ':' suite.optional_else 
+	optional_else: .    (164)
+
+	ELSE  shift 379
+	.  reduce 164 (src line 1126)
+
+	optional_else  goto 378
+
+state 311
+	for_stmt:  FOR exprlist IN testlist_star_expr.':' suite optional_else 
+
+	':'  shift 380
+	.  error
+
+
+state 312
+	expr_or_star_exprs:  expr_or_star_exprs ',' expr_or_star_expr.    (286)
+
+	.  reduce 286 (src line 1793)
+
+
+state 313
 	except_clauses:  except_clauses.except_clause ':' suite 
-	try_stmt:  TRY ':' suite except_clauses.    (169)
+	try_stmt:  TRY ':' suite except_clauses.    (171)
 	try_stmt:  TRY ':' suite except_clauses.ELSE ':' suite 
 	try_stmt:  TRY ':' suite except_clauses.FINALLY ':' suite 
 	try_stmt:  TRY ':' suite except_clauses.ELSE ':' suite FINALLY ':' suite 
 
-	ELSE  shift 365
-	EXCEPT  shift 367
-	FINALLY  shift 366
-	.  reduce 169 (src line 1169)
+	ELSE  shift 382
+	EXCEPT  shift 384
+	FINALLY  shift 383
+	.  reduce 171 (src line 1180)
 
-	except_clause  goto 364
+	except_clause  goto 381
 
-state 302
+state 314
 	suite:  NEWLINE INDENT.stmts DEDENT 
 
 	NAME  shift 84
@@ -4267,11 +4493,11 @@ state 302
 	.  error
 
 	strings  goto 86
-	simple_stmt  goto 211
-	stmt  goto 369
+	simple_stmt  goto 217
+	stmt  goto 386
 	small_stmts  goto 8
-	stmts  goto 368
-	compound_stmt  goto 212
+	stmts  goto 385
+	compound_stmt  goto 218
 	small_stmt  goto 17
 	expr_stmt  goto 26
 	del_stmt  goto 27
@@ -4319,34 +4545,34 @@ state 302
 	test_or_star_exprs  goto 49
 	decorators  goto 25
 
-state 303
-	with_items:  with_items ',' with_item.    (174)
+state 315
+	with_items:  with_items ',' with_item.    (176)
 
-	.  reduce 174 (src line 1193)
-
-
-state 304
-	with_stmt:  WITH with_items ':' suite.    (175)
-
-	.  reduce 175 (src line 1198)
+	.  reduce 176 (src line 1204)
 
 
-state 305
-	with_item:  test AS expr.    (177)
-	expr:  expr.'|' xor_expr 
+state 316
+	with_stmt:  WITH with_items ':' suite.    (177)
 
-	'|'  shift 179
 	.  reduce 177 (src line 1209)
 
 
-state 306
+state 317
+	with_item:  test AS expr.    (179)
+	expr:  expr.'|' xor_expr 
+
+	'|'  shift 181
+	.  reduce 179 (src line 1220)
+
+
+state 318
 	funcdef:  DEF NAME parameters optional_return_type.':' suite 
 
-	':'  shift 370
+	':'  shift 387
 	.  error
 
 
-state 307
+state 319
 	optional_return_type:  MINUSGT.test 
 
 	NAME  shift 84
@@ -4376,84 +4602,84 @@ state 307
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 371
+	test  goto 388
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
 
-state 308
+state 320
 	parameters:  '(' optional_typedargslist.')' 
 
-	')'  shift 372
+	')'  shift 389
 	.  error
 
 
-state 309
+state 321
 	optional_typedargslist:  typedargslist.    (28)
 
-	.  reduce 28 (src line 406)
+	.  reduce 28 (src line 407)
 
 
-state 310
+state 322
 	tfpdeftests1:  tfpdeftests1.',' tfpdeftest 
 	typedargslist:  tfpdeftests1.optional_comma 
 	typedargslist:  tfpdeftests1.',' '*' optional_tfpdef tfpdeftests 
 	typedargslist:  tfpdeftests1.',' '*' optional_tfpdef tfpdeftests ',' STARSTAR tfpdef 
 	typedargslist:  tfpdeftests1.',' STARSTAR tfpdef 
-	optional_comma: .    (90)
+	optional_comma: .    (92)
 
-	','  shift 373
-	.  reduce 90 (src line 751)
+	','  shift 390
+	.  reduce 92 (src line 762)
 
-	optional_comma  goto 374
+	optional_comma  goto 391
 
-state 311
+state 323
 	typedargslist:  '*'.optional_tfpdef tfpdeftests 
 	typedargslist:  '*'.optional_tfpdef tfpdeftests ',' STARSTAR tfpdef 
 	optional_tfpdef: .    (35)
 
-	NAME  shift 315
-	.  reduce 35 (src line 455)
+	NAME  shift 327
+	.  reduce 35 (src line 457)
 
-	tfpdef  goto 376
-	optional_tfpdef  goto 375
+	tfpdef  goto 393
+	optional_tfpdef  goto 392
 
-state 312
+state 324
 	typedargslist:  STARSTAR.tfpdef 
 
-	NAME  shift 315
+	NAME  shift 327
 	.  error
 
-	tfpdef  goto 377
+	tfpdef  goto 394
 
-state 313
+state 325
 	tfpdeftests1:  tfpdeftest.    (33)
 
 	.  reduce 33 (src line 437)
 
 
-state 314
+state 326
 	tfpdeftest:  tfpdef.    (29)
 	tfpdeftest:  tfpdef.'=' test 
 
-	'='  shift 378
-	.  reduce 29 (src line 412)
+	'='  shift 395
+	.  reduce 29 (src line 413)
 
 
-state 315
+state 327
 	tfpdef:  NAME.    (44)
 	tfpdef:  NAME.':' test 
 
-	':'  shift 379
-	.  reduce 44 (src line 495)
+	':'  shift 396
+	.  reduce 44 (src line 497)
 
 
-state 316
+state 328
 	classdef:  CLASS NAME optional_arglist_call ':'.suite 
 
-	NEWLINE  shift 225
+	NEWLINE  shift 232
 	NAME  shift 84
 	STRING  shift 91
 	NUMBER  shift 85
@@ -4485,9 +4711,9 @@ state 316
 	.  error
 
 	strings  goto 86
-	simple_stmt  goto 224
+	simple_stmt  goto 231
 	small_stmts  goto 8
-	suite  goto 380
+	suite  goto 397
 	small_stmt  goto 17
 	expr_stmt  goto 26
 	del_stmt  goto 27
@@ -4525,151 +4751,261 @@ state 316
 	yield_expr  goto 54
 	test_or_star_exprs  goto 49
 
-state 317
+state 329
 	optional_arglist_call:  '(' optional_arglist.')' 
 
-	')'  shift 381
+	')'  shift 398
 	.  error
 
 
-state 318
+state 330
 	optional_arglist:  arglist.    (14)
 
-	.  reduce 14 (src line 318)
+	.  reduce 14 (src line 319)
 
 
-state 319
+state 331
 	arguments:  arguments.',' argument 
-	optional_arguments:  arguments.',' 
 	arglist:  arguments.optional_comma 
-	optional_comma: .    (90)
+	optional_comma: .    (92)
 
-	','  shift 382
-	.  reduce 90 (src line 751)
+	','  shift 399
+	.  reduce 92 (src line 762)
 
-	optional_comma  goto 383
+	optional_comma  goto 400
 
-state 320
-	arglist:  optional_arguments.'*' test arguments2 
-	arglist:  optional_arguments.'*' test arguments2 ',' STARSTAR test 
-	arglist:  optional_arguments.STARSTAR test 
+state 332
+	arguments:  argument.    (298)
 
-	STARSTAR  shift 385
-	'*'  shift 384
-	.  error
+	.  reduce 298 (src line 1879)
 
 
-state 321
-	arguments:  argument.    (289)
-
-	.  reduce 289 (src line 1827)
-
-
-state 322
-	argument:  test.    (299)
+state 333
+	argument:  test.    (301)
 	argument:  test.comp_for 
+	argument:  test.COLONEQ test 
 	argument:  test.'=' test 
 
-	FOR  shift 284
-	'='  shift 387
-	.  reduce 299 (src line 1892)
+	FOR  shift 292
+	COLONEQ  shift 402
+	'='  shift 403
+	.  reduce 301 (src line 1897)
 
-	comp_for  goto 386
+	comp_for  goto 401
 
-state 323
-	equals_yield_expr_or_testlist_star_expr:  equals_yield_expr_or_testlist_star_expr '=' yield_expr_or_testlist_star_expr.    (85)
+state 334
+	argument:  '*'.test 
 
-	.  reduce 85 (src line 725)
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 404
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+
+state 335
+	argument:  STARSTAR.test 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 405
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+
+state 336
+	equals_yield_expr_or_testlist_star_expr:  equals_yield_expr_or_testlist_star_expr '=' yield_expr_or_testlist_star_expr.    (87)
+
+	.  reduce 87 (src line 736)
 
 
-state 324
-	names:  names ',' NAME.    (145)
+state 337
+	expr_stmt:  testlist_star_expr ':' test '='.yield_expr_or_testlist_star_expr 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	YIELD  shift 58
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'*'  shift 63
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	expr  goto 69
+	star_expr  goto 60
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test_or_star_expr  goto 57
+	test  goto 59
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+	testlist_star_expr  goto 247
+	yield_expr  goto 246
+	yield_expr_or_testlist_star_expr  goto 406
+	test_or_star_exprs  goto 49
+
+state 338
+	names:  names ',' NAME.    (147)
+
+	.  reduce 147 (src line 1037)
+
+
+state 339
+	assert_stmt:  ASSERT test ',' test.    (153)
+
+	.  reduce 153 (src line 1070)
+
+
+state 340
+	decorator:  '@' dotted_name optional_arglist_call NEWLINE.    (17)
+
+	.  reduce 17 (src line 333)
+
+
+state 341
+	dotted_name:  dotted_name '.' NAME.    (145)
 
 	.  reduce 145 (src line 1026)
 
 
-state 325
-	assert_stmt:  ASSERT test ',' test.    (151)
+state 342
+	raise_stmt:  RAISE test FROM test.    (121)
 
-	.  reduce 151 (src line 1059)
-
-
-state 326
-	decorator:  '@' dotted_name optional_arglist_call NEWLINE.    (17)
-
-	.  reduce 17 (src line 332)
+	.  reduce 121 (src line 900)
 
 
-state 327
-	dotted_name:  dotted_name '.' NAME.    (143)
+state 343
+	dotted_as_names:  dotted_as_names ',' dotted_as_name.    (143)
 
-	.  reduce 143 (src line 1015)
-
-
-state 328
-	raise_stmt:  RAISE test FROM test.    (119)
-
-	.  reduce 119 (src line 889)
+	.  reduce 143 (src line 1016)
 
 
-state 329
-	dotted_as_names:  dotted_as_names ',' dotted_as_name.    (141)
+state 344
+	dotted_as_name:  dotted_name AS NAME.    (139)
 
-	.  reduce 141 (src line 1005)
-
-
-state 330
-	dotted_as_name:  dotted_name AS NAME.    (137)
-
-	.  reduce 137 (src line 983)
+	.  reduce 139 (src line 994)
 
 
-state 331
-	import_from:  FROM from_arg IMPORT import_from_arg.    (133)
+state 345
+	import_from:  FROM from_arg IMPORT import_from_arg.    (135)
 
-	.  reduce 133 (src line 962)
-
-
-state 332
-	import_from_arg:  '*'.    (130)
-
-	.  reduce 130 (src line 948)
+	.  reduce 135 (src line 973)
 
 
-state 333
+state 346
+	import_from_arg:  '*'.    (132)
+
+	.  reduce 132 (src line 959)
+
+
+state 347
 	import_from_arg:  '('.import_as_names optional_comma ')' 
 
-	NAME  shift 336
+	NAME  shift 350
 	.  error
 
-	import_as_name  goto 335
-	import_as_names  goto 388
+	import_as_name  goto 349
+	import_as_names  goto 407
 
-state 334
+state 348
 	import_from_arg:  import_as_names.optional_comma 
 	import_as_names:  import_as_names.',' import_as_name 
-	optional_comma: .    (90)
+	optional_comma: .    (92)
 
-	','  shift 390
-	.  reduce 90 (src line 751)
+	','  shift 409
+	.  reduce 92 (src line 762)
 
-	optional_comma  goto 389
+	optional_comma  goto 408
 
-state 335
-	import_as_names:  import_as_name.    (138)
+state 349
+	import_as_names:  import_as_name.    (140)
 
-	.  reduce 138 (src line 988)
+	.  reduce 140 (src line 999)
 
 
-state 336
-	import_as_name:  NAME.    (134)
+state 350
+	import_as_name:  NAME.    (136)
 	import_as_name:  NAME.AS NAME 
 
-	AS  shift 391
-	.  reduce 134 (src line 968)
+	AS  shift 410
+	.  reduce 136 (src line 979)
 
 
-state 337
+state 351
 	test:  or_test IF or_test ELSE.test 
 
 	NAME  shift 84
@@ -4699,114 +5035,109 @@ state 337
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 392
+	test  goto 411
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
 
-state 338
-	lambdef:  LAMBDA varargslist ':' test.    (191)
+state 352
+	lambdef:  LAMBDA varargslist ':' test.    (199)
 
-	.  reduce 191 (src line 1285)
+	.  reduce 199 (src line 1328)
 
 
-state 339
+state 353
 	vfpdeftests1:  vfpdeftests1 ',' vfpdeftest.    (51)
 
-	.  reduce 51 (src line 540)
+	.  reduce 51 (src line 541)
 
 
-state 340
+state 354
 	varargslist:  vfpdeftests1 ',' '*'.optional_vfpdef vfpdeftests 
 	varargslist:  vfpdeftests1 ',' '*'.optional_vfpdef vfpdeftests ',' STARSTAR vfpdef 
 	optional_vfpdef: .    (52)
 
-	NAME  shift 166
-	.  reduce 52 (src line 548)
+	NAME  shift 168
+	.  reduce 52 (src line 551)
 
-	vfpdef  goto 260
-	optional_vfpdef  goto 393
+	vfpdef  goto 268
+	optional_vfpdef  goto 412
 
-state 341
+state 355
 	varargslist:  vfpdeftests1 ',' STARSTAR.vfpdef 
 
-	NAME  shift 166
+	NAME  shift 168
 	.  error
 
-	vfpdef  goto 394
+	vfpdef  goto 413
 
-state 342
+state 356
 	vfpdeftests:  vfpdeftests.',' vfpdeftest 
 	varargslist:  '*' optional_vfpdef vfpdeftests.    (58)
 	varargslist:  '*' optional_vfpdef vfpdeftests.',' STARSTAR vfpdef 
 
-	','  shift 395
-	.  reduce 58 (src line 575)
+	','  shift 414
+	.  reduce 58 (src line 578)
 
 
-state 343
+state 357
 	vfpdeftest:  vfpdef '=' test.    (47)
 
-	.  reduce 47 (src line 511)
+	.  reduce 47 (src line 513)
 
 
-state 344
-	power:  atom trailers STARSTAR factor.    (236)
+state 358
+	power:  atom trailers STARSTAR factor.    (244)
 
-	.  reduce 236 (src line 1520)
-
-
-state 345
-	trailer:  '(' ')'.    (257)
-
-	.  reduce 257 (src line 1625)
+	.  reduce 244 (src line 1563)
 
 
-state 346
+state 359
+	trailer:  '(' ')'.    (265)
+
+	.  reduce 265 (src line 1670)
+
+
+state 360
 	trailer:  '(' arglist.')' 
 
-	')'  shift 396
+	')'  shift 415
 	.  error
 
 
-state 347
+state 361
 	trailer:  '[' subscriptlist.']' 
 
-	']'  shift 397
+	']'  shift 416
 	.  error
 
 
-state 348
+state 362
 	subscripts:  subscripts.',' subscript 
 	subscriptlist:  subscripts.optional_comma 
-	optional_comma: .    (90)
+	optional_comma: .    (92)
 
-	','  shift 398
-	.  reduce 90 (src line 751)
+	','  shift 417
+	.  reduce 92 (src line 762)
 
-	optional_comma  goto 399
+	optional_comma  goto 418
 
-state 349
-	subscripts:  subscript.    (261)
+state 363
+	subscripts:  subscript.    (269)
 
-	.  reduce 261 (src line 1657)
-
-
-state 350
-	subscript:  test.    (264)
-	subscript:  test.':' 
-	subscript:  test.':' sliceop 
-	subscript:  test.':' test 
-	subscript:  test.':' test sliceop 
-
-	':'  shift 400
-	.  reduce 264 (src line 1684)
+	.  reduce 269 (src line 1702)
 
 
-state 351
-	subscript:  ':'.    (265)
+state 364
+	subscript:  namedexpr_test.    (272)
+
+	.  reduce 272 (src line 1729)
+
+
+state 365
+	subscript:  ':'.    (273)
 	subscript:  ':'.sliceop 
 	subscript:  ':'.test 
 	subscript:  ':'.test sliceop 
@@ -4822,12 +5153,12 @@ state 351
 	NOT  shift 67
 	'('  shift 81
 	'['  shift 82
-	':'  shift 403
+	':'  shift 421
 	'+'  shift 76
 	'-'  shift 77
 	'{'  shift 83
 	'~'  shift 78
-	.  reduce 265 (src line 1689)
+	.  reduce 273 (src line 1734)
 
 	strings  goto 86
 	expr  goto 69
@@ -4839,96 +5170,118 @@ state 351
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 402
+	test  goto 420
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-	sliceop  goto 401
+	sliceop  goto 419
 
-state 352
-	trailer:  '.' NAME.    (260)
+state 366
+	namedexpr_test:  test.    (190)
+	namedexpr_test:  test.COLONEQ test 
+	subscript:  test.':' 
+	subscript:  test.':' sliceop 
+	subscript:  test.':' test 
+	subscript:  test.':' test sliceop 
 
-	.  reduce 260 (src line 1652)
+	COLONEQ  shift 225
+	':'  shift 422
+	.  reduce 190 (src line 1281)
 
 
-state 353
-	atom:  '(' test_or_star_expr comp_for ')'.    (243)
+state 367
+	trailer:  '.' NAME.    (268)
 
-	.  reduce 243 (src line 1558)
+	.  reduce 268 (src line 1697)
 
 
-state 354
+state 368
+	atom:  '(' namedexpr_or_star_expr comp_for ')'.    (251)
+
+	.  reduce 251 (src line 1601)
+
+
+state 369
 	comp_for:  FOR exprlist.IN or_test 
 	comp_for:  FOR exprlist.IN or_test comp_iter 
 
-	IN  shift 404
+	IN  shift 423
 	.  error
 
 
-state 355
-	atom:  '(' test_or_star_exprs optional_comma ')'.    (244)
+state 370
+	namedexpr_or_star_exprs:  namedexpr_or_star_exprs ',' namedexpr_or_star_expr.    (195)
 
-	.  reduce 244 (src line 1562)
-
-
-state 356
-	atom:  '[' test_or_star_expr comp_for ']'.    (246)
-
-	.  reduce 246 (src line 1570)
+	.  reduce 195 (src line 1307)
 
 
-state 357
-	atom:  '[' test_or_star_exprs optional_comma ']'.    (247)
+state 371
+	atom:  '(' namedexpr_or_star_exprs optional_comma ')'.    (252)
 
-	.  reduce 247 (src line 1574)
+	.  reduce 252 (src line 1606)
 
 
-state 358
-	test_colon_tests:  test_colon_tests ',' test.':' test 
+state 372
+	atom:  '[' namedexpr_or_star_expr comp_for ']'.    (254)
 
-	':'  shift 405
+	.  reduce 254 (src line 1614)
+
+
+state 373
+	atom:  '[' namedexpr_or_star_exprs optional_comma ']'.    (255)
+
+	.  reduce 255 (src line 1619)
+
+
+state 374
+	dict_items:  dict_items ',' dict_item.    (292)
+
+	.  reduce 292 (src line 1832)
+
+
+state 375
+	dict_item:  test.':' test 
+
+	':'  shift 303
 	.  error
 
 
-state 359
-	test_colon_tests:  test ':' test.    (282)
-	dictorsetmaker:  test ':' test.comp_for 
+state 376
+	dict_item:  test ':' test.    (289)
 
-	FOR  shift 284
-	.  reduce 282 (src line 1778)
-
-	comp_for  goto 406
-
-state 360
-	elifs:  elifs.ELIF test ':' suite 
-	if_stmt:  IF test ':' suite elifs.optional_else 
-	optional_else: .    (162)
-
-	ELIF  shift 407
-	ELSE  shift 362
-	.  reduce 162 (src line 1115)
-
-	optional_else  goto 408
-
-state 361
-	while_stmt:  WHILE test ':' suite optional_else.    (165)
-
-	.  reduce 165 (src line 1145)
+	.  reduce 289 (src line 1817)
 
 
-state 362
+state 377
+	elifs:  elifs.ELIF namedexpr_test ':' suite 
+	if_stmt:  IF namedexpr_test ':' suite elifs.optional_else 
+	optional_else: .    (164)
+
+	ELIF  shift 424
+	ELSE  shift 379
+	.  reduce 164 (src line 1126)
+
+	optional_else  goto 425
+
+state 378
+	while_stmt:  WHILE namedexpr_test ':' suite optional_else.    (167)
+
+	.  reduce 167 (src line 1156)
+
+
+state 379
 	optional_else:  ELSE.':' suite 
 
-	':'  shift 409
+	':'  shift 426
 	.  error
 
 
-state 363
-	for_stmt:  FOR exprlist IN testlist ':'.suite optional_else 
+state 380
+	for_stmt:  FOR exprlist IN testlist_star_expr ':'.suite optional_else 
 
-	NEWLINE  shift 225
+	NEWLINE  shift 232
 	NAME  shift 84
 	STRING  shift 91
 	NUMBER  shift 85
@@ -4960,9 +5313,9 @@ state 363
 	.  error
 
 	strings  goto 86
-	simple_stmt  goto 224
+	simple_stmt  goto 231
 	small_stmts  goto 8
-	suite  goto 410
+	suite  goto 427
 	small_stmt  goto 17
 	expr_stmt  goto 26
 	del_stmt  goto 27
@@ -5000,30 +5353,30 @@ state 363
 	yield_expr  goto 54
 	test_or_star_exprs  goto 49
 
-state 364
+state 381
 	except_clauses:  except_clauses except_clause.':' suite 
 
-	':'  shift 411
+	':'  shift 428
 	.  error
 
 
-state 365
+state 382
 	try_stmt:  TRY ':' suite except_clauses ELSE.':' suite 
 	try_stmt:  TRY ':' suite except_clauses ELSE.':' suite FINALLY ':' suite 
 
-	':'  shift 412
+	':'  shift 429
 	.  error
 
 
-state 366
+state 383
 	try_stmt:  TRY ':' suite except_clauses FINALLY.':' suite 
 
-	':'  shift 413
+	':'  shift 430
 	.  error
 
 
-state 367
-	except_clause:  EXCEPT.    (178)
+state 384
+	except_clause:  EXCEPT.    (180)
 	except_clause:  EXCEPT.test 
 	except_clause:  EXCEPT.test AS NAME 
 
@@ -5042,7 +5395,7 @@ state 367
 	'-'  shift 77
 	'{'  shift 83
 	'~'  shift 78
-	.  reduce 178 (src line 1217)
+	.  reduce 180 (src line 1228)
 
 	strings  goto 86
 	expr  goto 69
@@ -5054,19 +5407,19 @@ state 367
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 414
+	test  goto 431
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
 
-state 368
+state 385
 	stmts:  stmts.stmt 
 	suite:  NEWLINE INDENT stmts.DEDENT 
 
 	NAME  shift 84
-	DEDENT  shift 416
+	DEDENT  shift 433
 	STRING  shift 91
 	NUMBER  shift 85
 	ELIPSIS  shift 87
@@ -5105,10 +5458,10 @@ state 368
 	.  error
 
 	strings  goto 86
-	simple_stmt  goto 211
-	stmt  goto 415
+	simple_stmt  goto 217
+	stmt  goto 432
 	small_stmts  goto 8
-	compound_stmt  goto 212
+	compound_stmt  goto 218
 	small_stmt  goto 17
 	expr_stmt  goto 26
 	del_stmt  goto 27
@@ -5156,16 +5509,16 @@ state 368
 	test_or_star_exprs  goto 49
 	decorators  goto 25
 
-state 369
-	stmts:  stmt.    (181)
+state 386
+	stmts:  stmt.    (183)
 
-	.  reduce 181 (src line 1234)
+	.  reduce 183 (src line 1245)
 
 
-state 370
+state 387
 	funcdef:  DEF NAME parameters optional_return_type ':'.suite 
 
-	NEWLINE  shift 225
+	NEWLINE  shift 232
 	NAME  shift 84
 	STRING  shift 91
 	NUMBER  shift 85
@@ -5197,9 +5550,9 @@ state 370
 	.  error
 
 	strings  goto 86
-	simple_stmt  goto 224
+	simple_stmt  goto 231
 	small_stmts  goto 8
-	suite  goto 417
+	suite  goto 434
 	small_stmt  goto 17
 	expr_stmt  goto 26
 	del_stmt  goto 27
@@ -5237,61 +5590,61 @@ state 370
 	yield_expr  goto 54
 	test_or_star_exprs  goto 49
 
-state 371
+state 388
 	optional_return_type:  MINUSGT test.    (24)
 
-	.  reduce 24 (src line 385)
+	.  reduce 24 (src line 386)
 
 
-state 372
+state 389
 	parameters:  '(' optional_typedargslist ')'.    (26)
 
-	.  reduce 26 (src line 396)
+	.  reduce 26 (src line 397)
 
 
-state 373
+state 390
 	tfpdeftests1:  tfpdeftests1 ','.tfpdeftest 
 	typedargslist:  tfpdeftests1 ','.'*' optional_tfpdef tfpdeftests 
 	typedargslist:  tfpdeftests1 ','.'*' optional_tfpdef tfpdeftests ',' STARSTAR tfpdef 
 	typedargslist:  tfpdeftests1 ','.STARSTAR tfpdef 
-	optional_comma:  ','.    (91)
+	optional_comma:  ','.    (93)
 
-	NAME  shift 315
-	STARSTAR  shift 420
-	'*'  shift 419
-	.  reduce 91 (src line 755)
+	NAME  shift 327
+	STARSTAR  shift 437
+	'*'  shift 436
+	.  reduce 93 (src line 766)
 
-	tfpdeftest  goto 418
-	tfpdef  goto 314
+	tfpdeftest  goto 435
+	tfpdef  goto 326
 
-state 374
+state 391
 	typedargslist:  tfpdeftests1 optional_comma.    (37)
 
-	.  reduce 37 (src line 465)
+	.  reduce 37 (src line 467)
 
 
-state 375
+state 392
 	typedargslist:  '*' optional_tfpdef.tfpdeftests 
 	typedargslist:  '*' optional_tfpdef.tfpdeftests ',' STARSTAR tfpdef 
 	tfpdeftests: .    (31)
 
-	.  reduce 31 (src line 424)
+	.  reduce 31 (src line 425)
 
-	tfpdeftests  goto 421
+	tfpdeftests  goto 438
 
-state 376
+state 393
 	optional_tfpdef:  tfpdef.    (36)
 
-	.  reduce 36 (src line 459)
+	.  reduce 36 (src line 461)
 
 
-state 377
+state 394
 	typedargslist:  STARSTAR tfpdef.    (43)
 
-	.  reduce 43 (src line 490)
+	.  reduce 43 (src line 492)
 
 
-state 378
+state 395
 	tfpdeftest:  tfpdef '='.test 
 
 	NAME  shift 84
@@ -5321,481 +5674,15 @@ state 378
 	factor  goto 75
 	power  goto 79
 	atom  goto 80
-	test  goto 422
+	test  goto 439
 	not_test  goto 66
 	lambdef  goto 62
 	or_test  goto 61
 	and_test  goto 64
 	comparison  goto 68
-
-state 379
-	tfpdef:  NAME ':'.test 
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  error
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 423
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-
-state 380
-	classdef:  CLASS NAME optional_arglist_call ':' suite.    (288)
-
-	.  reduce 288 (src line 1813)
-
-
-state 381
-	optional_arglist_call:  '(' optional_arglist ')'.    (16)
-
-	.  reduce 16 (src line 327)
-
-
-state 382
-	optional_comma:  ','.    (91)
-	arguments:  arguments ','.argument 
-	optional_arguments:  arguments ','.    (292)
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	')'  reduce 91 (src line 755)
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  reduce 292 (src line 1842)
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 322
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-	argument  goto 424
-
-state 383
-	arglist:  arguments optional_comma.    (295)
-
-	.  reduce 295 (src line 1857)
-
-
-state 384
-	arglist:  optional_arguments '*'.test arguments2 
-	arglist:  optional_arguments '*'.test arguments2 ',' STARSTAR test 
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  error
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 425
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-
-state 385
-	arglist:  optional_arguments STARSTAR.test 
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  error
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 426
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-
-state 386
-	argument:  test comp_for.    (300)
-
-	.  reduce 300 (src line 1898)
-
-
-state 387
-	argument:  test '='.test 
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  error
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 427
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-
-state 388
-	import_from_arg:  '(' import_as_names.optional_comma ')' 
-	import_as_names:  import_as_names.',' import_as_name 
-	optional_comma: .    (90)
-
-	','  shift 390
-	.  reduce 90 (src line 751)
-
-	optional_comma  goto 428
-
-state 389
-	import_from_arg:  import_as_names optional_comma.    (132)
-
-	.  reduce 132 (src line 957)
-
-
-state 390
-	optional_comma:  ','.    (91)
-	import_as_names:  import_as_names ','.import_as_name 
-
-	NAME  shift 336
-	.  reduce 91 (src line 755)
-
-	import_as_name  goto 429
-
-state 391
-	import_as_name:  NAME AS.NAME 
-
-	NAME  shift 430
-	.  error
-
-
-state 392
-	test:  or_test IF or_test ELSE test.    (186)
-
-	.  reduce 186 (src line 1260)
-
-
-state 393
-	varargslist:  vfpdeftests1 ',' '*' optional_vfpdef.vfpdeftests 
-	varargslist:  vfpdeftests1 ',' '*' optional_vfpdef.vfpdeftests ',' STARSTAR vfpdef 
-	vfpdeftests: .    (48)
-
-	.  reduce 48 (src line 517)
-
-	vfpdeftests  goto 431
-
-state 394
-	varargslist:  vfpdeftests1 ',' STARSTAR vfpdef.    (57)
-
-	.  reduce 57 (src line 571)
-
-
-state 395
-	vfpdeftests:  vfpdeftests ','.vfpdeftest 
-	varargslist:  '*' optional_vfpdef vfpdeftests ','.STARSTAR vfpdef 
-
-	NAME  shift 166
-	STARSTAR  shift 433
-	.  error
-
-	vfpdeftest  goto 432
-	vfpdef  goto 165
 
 state 396
-	trailer:  '(' arglist ')'.    (258)
-
-	.  reduce 258 (src line 1630)
-
-
-state 397
-	trailer:  '[' subscriptlist ']'.    (259)
-
-	.  reduce 259 (src line 1634)
-
-
-state 398
-	optional_comma:  ','.    (91)
-	subscripts:  subscripts ','.subscript 
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	':'  shift 351
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  reduce 91 (src line 755)
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 350
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-	subscript  goto 434
-
-state 399
-	subscriptlist:  subscripts optional_comma.    (263)
-
-	.  reduce 263 (src line 1674)
-
-
-state 400
-	subscript:  test ':'.    (269)
-	subscript:  test ':'.sliceop 
-	subscript:  test ':'.test 
-	subscript:  test ':'.test sliceop 
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	':'  shift 403
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  reduce 269 (src line 1705)
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 436
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-	sliceop  goto 435
-
-state 401
-	subscript:  ':' sliceop.    (266)
-
-	.  reduce 266 (src line 1693)
-
-
-state 402
-	subscript:  ':' test.    (267)
-	subscript:  ':' test.sliceop 
-
-	':'  shift 403
-	.  reduce 267 (src line 1697)
-
-	sliceop  goto 437
-
-state 403
-	sliceop:  ':'.    (273)
-	sliceop:  ':'.test 
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  reduce 273 (src line 1722)
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 438
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-
-state 404
-	comp_for:  FOR exprlist IN.or_test 
-	comp_for:  FOR exprlist IN.or_test comp_iter 
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  error
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	not_test  goto 66
-	or_test  goto 439
-	and_test  goto 64
-	comparison  goto 68
-
-state 405
-	test_colon_tests:  test_colon_tests ',' test ':'.test 
+	tfpdef:  NAME ':'.test 
 
 	NAME  shift 84
 	STRING  shift 91
@@ -5831,688 +5718,1069 @@ state 405
 	and_test  goto 64
 	comparison  goto 68
 
-state 406
-	dictorsetmaker:  test ':' test comp_for.    (285)
+state 397
+	classdef:  CLASS NAME optional_arglist_call ':' suite.    (297)
 
-	.  reduce 285 (src line 1800)
+	.  reduce 297 (src line 1865)
+
+
+state 398
+	optional_arglist_call:  '(' optional_arglist ')'.    (16)
+
+	.  reduce 16 (src line 328)
+
+
+state 399
+	optional_comma:  ','.    (93)
+	arguments:  arguments ','.argument 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	STARSTAR  shift 335
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'*'  shift 334
+	'{'  shift 83
+	'~'  shift 78
+	.  reduce 93 (src line 766)
+
+	strings  goto 86
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 333
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+	argument  goto 441
+
+state 400
+	arglist:  arguments optional_comma.    (300)
+
+	.  reduce 300 (src line 1889)
+
+
+state 401
+	argument:  test comp_for.    (302)
+
+	.  reduce 302 (src line 1903)
+
+
+state 402
+	argument:  test COLONEQ.test 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 442
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+
+state 403
+	argument:  test '='.test 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 443
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+
+state 404
+	argument:  '*' test.    (304)
+
+	.  reduce 304 (src line 1914)
+
+
+state 405
+	argument:  STARSTAR test.    (305)
+
+	.  reduce 305 (src line 1918)
+
+
+state 406
+	expr_stmt:  testlist_star_expr ':' test '=' yield_expr_or_testlist_star_expr.    (80)
+
+	.  reduce 80 (src line 701)
 
 
 state 407
-	elifs:  elifs ELIF.test ':' suite 
+	import_from_arg:  '(' import_as_names.optional_comma ')' 
+	import_as_names:  import_as_names.',' import_as_name 
+	optional_comma: .    (92)
 
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  error
+	','  shift 409
+	.  reduce 92 (src line 762)
 
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 441
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
+	optional_comma  goto 444
 
 state 408
-	if_stmt:  IF test ':' suite elifs optional_else.    (164)
+	import_from_arg:  import_as_names optional_comma.    (134)
 
-	.  reduce 164 (src line 1124)
+	.  reduce 134 (src line 968)
 
 
 state 409
-	optional_else:  ELSE ':'.suite 
+	optional_comma:  ','.    (93)
+	import_as_names:  import_as_names ','.import_as_name 
 
-	NEWLINE  shift 225
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	ASSERT  shift 47
-	BREAK  shift 50
-	CONTINUE  shift 51
-	DEL  shift 36
-	FROM  shift 56
-	GLOBAL  shift 45
-	IMPORT  shift 55
-	LAMBDA  shift 65
-	NONLOCAL  shift 46
-	NOT  shift 67
-	PASS  shift 37
-	RAISE  shift 53
-	RETURN  shift 52
-	YIELD  shift 58
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'*'  shift 63
-	'{'  shift 83
-	'~'  shift 78
-	.  error
+	NAME  shift 350
+	.  reduce 93 (src line 766)
 
-	strings  goto 86
-	simple_stmt  goto 224
-	small_stmts  goto 8
-	suite  goto 442
-	small_stmt  goto 17
-	expr_stmt  goto 26
-	del_stmt  goto 27
-	pass_stmt  goto 28
-	flow_stmt  goto 29
-	import_stmt  goto 30
-	global_stmt  goto 31
-	nonlocal_stmt  goto 32
-	assert_stmt  goto 33
-	break_stmt  goto 38
-	continue_stmt  goto 39
-	return_stmt  goto 40
-	raise_stmt  goto 41
-	yield_stmt  goto 42
-	import_name  goto 43
-	import_from  goto 44
-	expr  goto 69
-	star_expr  goto 60
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test_or_star_expr  goto 57
-	test  goto 59
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-	testlist_star_expr  goto 35
-	yield_expr  goto 54
-	test_or_star_exprs  goto 49
+	import_as_name  goto 445
 
 state 410
-	for_stmt:  FOR exprlist IN testlist ':' suite.optional_else 
-	optional_else: .    (162)
+	import_as_name:  NAME AS.NAME 
 
-	ELSE  shift 362
-	.  reduce 162 (src line 1115)
+	NAME  shift 446
+	.  error
 
-	optional_else  goto 443
 
 state 411
-	except_clauses:  except_clauses except_clause ':'.suite 
+	test:  or_test IF or_test ELSE test.    (188)
 
-	NEWLINE  shift 225
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	ASSERT  shift 47
-	BREAK  shift 50
-	CONTINUE  shift 51
-	DEL  shift 36
-	FROM  shift 56
-	GLOBAL  shift 45
-	IMPORT  shift 55
-	LAMBDA  shift 65
-	NONLOCAL  shift 46
-	NOT  shift 67
-	PASS  shift 37
-	RAISE  shift 53
-	RETURN  shift 52
-	YIELD  shift 58
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'*'  shift 63
-	'{'  shift 83
-	'~'  shift 78
-	.  error
+	.  reduce 188 (src line 1271)
 
-	strings  goto 86
-	simple_stmt  goto 224
-	small_stmts  goto 8
-	suite  goto 444
-	small_stmt  goto 17
-	expr_stmt  goto 26
-	del_stmt  goto 27
-	pass_stmt  goto 28
-	flow_stmt  goto 29
-	import_stmt  goto 30
-	global_stmt  goto 31
-	nonlocal_stmt  goto 32
-	assert_stmt  goto 33
-	break_stmt  goto 38
-	continue_stmt  goto 39
-	return_stmt  goto 40
-	raise_stmt  goto 41
-	yield_stmt  goto 42
-	import_name  goto 43
-	import_from  goto 44
-	expr  goto 69
-	star_expr  goto 60
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test_or_star_expr  goto 57
-	test  goto 59
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-	testlist_star_expr  goto 35
-	yield_expr  goto 54
-	test_or_star_exprs  goto 49
 
 state 412
-	try_stmt:  TRY ':' suite except_clauses ELSE ':'.suite 
-	try_stmt:  TRY ':' suite except_clauses ELSE ':'.suite FINALLY ':' suite 
+	varargslist:  vfpdeftests1 ',' '*' optional_vfpdef.vfpdeftests 
+	varargslist:  vfpdeftests1 ',' '*' optional_vfpdef.vfpdeftests ',' STARSTAR vfpdef 
+	vfpdeftests: .    (48)
 
-	NEWLINE  shift 225
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	ASSERT  shift 47
-	BREAK  shift 50
-	CONTINUE  shift 51
-	DEL  shift 36
-	FROM  shift 56
-	GLOBAL  shift 45
-	IMPORT  shift 55
-	LAMBDA  shift 65
-	NONLOCAL  shift 46
-	NOT  shift 67
-	PASS  shift 37
-	RAISE  shift 53
-	RETURN  shift 52
-	YIELD  shift 58
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'*'  shift 63
-	'{'  shift 83
-	'~'  shift 78
-	.  error
+	.  reduce 48 (src line 519)
 
-	strings  goto 86
-	simple_stmt  goto 224
-	small_stmts  goto 8
-	suite  goto 445
-	small_stmt  goto 17
-	expr_stmt  goto 26
-	del_stmt  goto 27
-	pass_stmt  goto 28
-	flow_stmt  goto 29
-	import_stmt  goto 30
-	global_stmt  goto 31
-	nonlocal_stmt  goto 32
-	assert_stmt  goto 33
-	break_stmt  goto 38
-	continue_stmt  goto 39
-	return_stmt  goto 40
-	raise_stmt  goto 41
-	yield_stmt  goto 42
-	import_name  goto 43
-	import_from  goto 44
-	expr  goto 69
-	star_expr  goto 60
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test_or_star_expr  goto 57
-	test  goto 59
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-	testlist_star_expr  goto 35
-	yield_expr  goto 54
-	test_or_star_exprs  goto 49
+	vfpdeftests  goto 447
 
 state 413
-	try_stmt:  TRY ':' suite except_clauses FINALLY ':'.suite 
+	varargslist:  vfpdeftests1 ',' STARSTAR vfpdef.    (57)
 
-	NEWLINE  shift 225
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	ASSERT  shift 47
-	BREAK  shift 50
-	CONTINUE  shift 51
-	DEL  shift 36
-	FROM  shift 56
-	GLOBAL  shift 45
-	IMPORT  shift 55
-	LAMBDA  shift 65
-	NONLOCAL  shift 46
-	NOT  shift 67
-	PASS  shift 37
-	RAISE  shift 53
-	RETURN  shift 52
-	YIELD  shift 58
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'*'  shift 63
-	'{'  shift 83
-	'~'  shift 78
-	.  error
+	.  reduce 57 (src line 574)
 
-	strings  goto 86
-	simple_stmt  goto 224
-	small_stmts  goto 8
-	suite  goto 446
-	small_stmt  goto 17
-	expr_stmt  goto 26
-	del_stmt  goto 27
-	pass_stmt  goto 28
-	flow_stmt  goto 29
-	import_stmt  goto 30
-	global_stmt  goto 31
-	nonlocal_stmt  goto 32
-	assert_stmt  goto 33
-	break_stmt  goto 38
-	continue_stmt  goto 39
-	return_stmt  goto 40
-	raise_stmt  goto 41
-	yield_stmt  goto 42
-	import_name  goto 43
-	import_from  goto 44
-	expr  goto 69
-	star_expr  goto 60
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test_or_star_expr  goto 57
-	test  goto 59
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-	testlist_star_expr  goto 35
-	yield_expr  goto 54
-	test_or_star_exprs  goto 49
 
 state 414
-	except_clause:  EXCEPT test.    (179)
-	except_clause:  EXCEPT test.AS NAME 
+	vfpdeftests:  vfpdeftests ','.vfpdeftest 
+	varargslist:  '*' optional_vfpdef vfpdeftests ','.STARSTAR vfpdef 
 
-	AS  shift 447
-	.  reduce 179 (src line 1223)
+	NAME  shift 168
+	STARSTAR  shift 449
+	.  error
 
+	vfpdeftest  goto 448
+	vfpdef  goto 167
 
 state 415
-	stmts:  stmts stmt.    (182)
+	trailer:  '(' arglist ')'.    (266)
 
-	.  reduce 182 (src line 1240)
+	.  reduce 266 (src line 1675)
 
 
 state 416
-	suite:  NEWLINE INDENT stmts DEDENT.    (184)
+	trailer:  '[' subscriptlist ']'.    (267)
 
-	.  reduce 184 (src line 1250)
+	.  reduce 267 (src line 1679)
 
 
 state 417
-	funcdef:  DEF NAME parameters optional_return_type ':' suite.    (25)
+	optional_comma:  ','.    (93)
+	subscripts:  subscripts ','.subscript 
 
-	.  reduce 25 (src line 390)
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	':'  shift 365
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  reduce 93 (src line 766)
 
+	strings  goto 86
+	namedexpr_test  goto 364
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 366
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+	subscript  goto 450
 
 state 418
+	subscriptlist:  subscripts optional_comma.    (271)
+
+	.  reduce 271 (src line 1719)
+
+
+state 419
+	subscript:  ':' sliceop.    (274)
+
+	.  reduce 274 (src line 1738)
+
+
+state 420
+	subscript:  ':' test.    (275)
+	subscript:  ':' test.sliceop 
+
+	':'  shift 421
+	.  reduce 275 (src line 1742)
+
+	sliceop  goto 451
+
+state 421
+	sliceop:  ':'.    (281)
+	sliceop:  ':'.test 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  reduce 281 (src line 1767)
+
+	strings  goto 86
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 452
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+
+state 422
+	subscript:  test ':'.    (277)
+	subscript:  test ':'.sliceop 
+	subscript:  test ':'.test 
+	subscript:  test ':'.test sliceop 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	':'  shift 421
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  reduce 277 (src line 1750)
+
+	strings  goto 86
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 454
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+	sliceop  goto 453
+
+state 423
+	comp_for:  FOR exprlist IN.or_test 
+	comp_for:  FOR exprlist IN.or_test comp_iter 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	not_test  goto 66
+	or_test  goto 455
+	and_test  goto 64
+	comparison  goto 68
+
+state 424
+	elifs:  elifs ELIF.namedexpr_test ':' suite 
+
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	LAMBDA  shift 65
+	NOT  shift 67
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	namedexpr_test  goto 456
+	expr  goto 69
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test  goto 102
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+
+state 425
+	if_stmt:  IF namedexpr_test ':' suite elifs optional_else.    (166)
+
+	.  reduce 166 (src line 1135)
+
+
+state 426
+	optional_else:  ELSE ':'.suite 
+
+	NEWLINE  shift 232
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	ASSERT  shift 47
+	BREAK  shift 50
+	CONTINUE  shift 51
+	DEL  shift 36
+	FROM  shift 56
+	GLOBAL  shift 45
+	IMPORT  shift 55
+	LAMBDA  shift 65
+	NONLOCAL  shift 46
+	NOT  shift 67
+	PASS  shift 37
+	RAISE  shift 53
+	RETURN  shift 52
+	YIELD  shift 58
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'*'  shift 63
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	simple_stmt  goto 231
+	small_stmts  goto 8
+	suite  goto 457
+	small_stmt  goto 17
+	expr_stmt  goto 26
+	del_stmt  goto 27
+	pass_stmt  goto 28
+	flow_stmt  goto 29
+	import_stmt  goto 30
+	global_stmt  goto 31
+	nonlocal_stmt  goto 32
+	assert_stmt  goto 33
+	break_stmt  goto 38
+	continue_stmt  goto 39
+	return_stmt  goto 40
+	raise_stmt  goto 41
+	yield_stmt  goto 42
+	import_name  goto 43
+	import_from  goto 44
+	expr  goto 69
+	star_expr  goto 60
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test_or_star_expr  goto 57
+	test  goto 59
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+	testlist_star_expr  goto 35
+	yield_expr  goto 54
+	test_or_star_exprs  goto 49
+
+state 427
+	for_stmt:  FOR exprlist IN testlist_star_expr ':' suite.optional_else 
+	optional_else: .    (164)
+
+	ELSE  shift 379
+	.  reduce 164 (src line 1126)
+
+	optional_else  goto 458
+
+state 428
+	except_clauses:  except_clauses except_clause ':'.suite 
+
+	NEWLINE  shift 232
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	ASSERT  shift 47
+	BREAK  shift 50
+	CONTINUE  shift 51
+	DEL  shift 36
+	FROM  shift 56
+	GLOBAL  shift 45
+	IMPORT  shift 55
+	LAMBDA  shift 65
+	NONLOCAL  shift 46
+	NOT  shift 67
+	PASS  shift 37
+	RAISE  shift 53
+	RETURN  shift 52
+	YIELD  shift 58
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'*'  shift 63
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	simple_stmt  goto 231
+	small_stmts  goto 8
+	suite  goto 459
+	small_stmt  goto 17
+	expr_stmt  goto 26
+	del_stmt  goto 27
+	pass_stmt  goto 28
+	flow_stmt  goto 29
+	import_stmt  goto 30
+	global_stmt  goto 31
+	nonlocal_stmt  goto 32
+	assert_stmt  goto 33
+	break_stmt  goto 38
+	continue_stmt  goto 39
+	return_stmt  goto 40
+	raise_stmt  goto 41
+	yield_stmt  goto 42
+	import_name  goto 43
+	import_from  goto 44
+	expr  goto 69
+	star_expr  goto 60
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test_or_star_expr  goto 57
+	test  goto 59
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+	testlist_star_expr  goto 35
+	yield_expr  goto 54
+	test_or_star_exprs  goto 49
+
+state 429
+	try_stmt:  TRY ':' suite except_clauses ELSE ':'.suite 
+	try_stmt:  TRY ':' suite except_clauses ELSE ':'.suite FINALLY ':' suite 
+
+	NEWLINE  shift 232
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	ASSERT  shift 47
+	BREAK  shift 50
+	CONTINUE  shift 51
+	DEL  shift 36
+	FROM  shift 56
+	GLOBAL  shift 45
+	IMPORT  shift 55
+	LAMBDA  shift 65
+	NONLOCAL  shift 46
+	NOT  shift 67
+	PASS  shift 37
+	RAISE  shift 53
+	RETURN  shift 52
+	YIELD  shift 58
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'*'  shift 63
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	simple_stmt  goto 231
+	small_stmts  goto 8
+	suite  goto 460
+	small_stmt  goto 17
+	expr_stmt  goto 26
+	del_stmt  goto 27
+	pass_stmt  goto 28
+	flow_stmt  goto 29
+	import_stmt  goto 30
+	global_stmt  goto 31
+	nonlocal_stmt  goto 32
+	assert_stmt  goto 33
+	break_stmt  goto 38
+	continue_stmt  goto 39
+	return_stmt  goto 40
+	raise_stmt  goto 41
+	yield_stmt  goto 42
+	import_name  goto 43
+	import_from  goto 44
+	expr  goto 69
+	star_expr  goto 60
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test_or_star_expr  goto 57
+	test  goto 59
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+	testlist_star_expr  goto 35
+	yield_expr  goto 54
+	test_or_star_exprs  goto 49
+
+state 430
+	try_stmt:  TRY ':' suite except_clauses FINALLY ':'.suite 
+
+	NEWLINE  shift 232
+	NAME  shift 84
+	STRING  shift 91
+	NUMBER  shift 85
+	ELIPSIS  shift 87
+	FALSE  shift 90
+	NONE  shift 88
+	TRUE  shift 89
+	ASSERT  shift 47
+	BREAK  shift 50
+	CONTINUE  shift 51
+	DEL  shift 36
+	FROM  shift 56
+	GLOBAL  shift 45
+	IMPORT  shift 55
+	LAMBDA  shift 65
+	NONLOCAL  shift 46
+	NOT  shift 67
+	PASS  shift 37
+	RAISE  shift 53
+	RETURN  shift 52
+	YIELD  shift 58
+	'('  shift 81
+	'['  shift 82
+	'+'  shift 76
+	'-'  shift 77
+	'*'  shift 63
+	'{'  shift 83
+	'~'  shift 78
+	.  error
+
+	strings  goto 86
+	simple_stmt  goto 231
+	small_stmts  goto 8
+	suite  goto 461
+	small_stmt  goto 17
+	expr_stmt  goto 26
+	del_stmt  goto 27
+	pass_stmt  goto 28
+	flow_stmt  goto 29
+	import_stmt  goto 30
+	global_stmt  goto 31
+	nonlocal_stmt  goto 32
+	assert_stmt  goto 33
+	break_stmt  goto 38
+	continue_stmt  goto 39
+	return_stmt  goto 40
+	raise_stmt  goto 41
+	yield_stmt  goto 42
+	import_name  goto 43
+	import_from  goto 44
+	expr  goto 69
+	star_expr  goto 60
+	xor_expr  goto 70
+	and_expr  goto 71
+	shift_expr  goto 72
+	arith_expr  goto 73
+	term  goto 74
+	factor  goto 75
+	power  goto 79
+	atom  goto 80
+	test_or_star_expr  goto 57
+	test  goto 59
+	not_test  goto 66
+	lambdef  goto 62
+	or_test  goto 61
+	and_test  goto 64
+	comparison  goto 68
+	testlist_star_expr  goto 35
+	yield_expr  goto 54
+	test_or_star_exprs  goto 49
+
+state 431
+	except_clause:  EXCEPT test.    (181)
+	except_clause:  EXCEPT test.AS NAME 
+
+	AS  shift 462
+	.  reduce 181 (src line 1234)
+
+
+state 432
+	stmts:  stmts stmt.    (184)
+
+	.  reduce 184 (src line 1251)
+
+
+state 433
+	suite:  NEWLINE INDENT stmts DEDENT.    (186)
+
+	.  reduce 186 (src line 1261)
+
+
+state 434
+	funcdef:  DEF NAME parameters optional_return_type ':' suite.    (25)
+
+	.  reduce 25 (src line 391)
+
+
+state 435
 	tfpdeftests1:  tfpdeftests1 ',' tfpdeftest.    (34)
 
 	.  reduce 34 (src line 447)
 
 
-state 419
+state 436
 	typedargslist:  tfpdeftests1 ',' '*'.optional_tfpdef tfpdeftests 
 	typedargslist:  tfpdeftests1 ',' '*'.optional_tfpdef tfpdeftests ',' STARSTAR tfpdef 
 	optional_tfpdef: .    (35)
 
-	NAME  shift 315
-	.  reduce 35 (src line 455)
+	NAME  shift 327
+	.  reduce 35 (src line 457)
 
-	tfpdef  goto 376
-	optional_tfpdef  goto 448
+	tfpdef  goto 393
+	optional_tfpdef  goto 463
 
-state 420
+state 437
 	typedargslist:  tfpdeftests1 ',' STARSTAR.tfpdef 
 
-	NAME  shift 315
+	NAME  shift 327
 	.  error
 
-	tfpdef  goto 449
+	tfpdef  goto 464
 
-state 421
+state 438
 	tfpdeftests:  tfpdeftests.',' tfpdeftest 
 	typedargslist:  '*' optional_tfpdef tfpdeftests.    (41)
 	typedargslist:  '*' optional_tfpdef tfpdeftests.',' STARSTAR tfpdef 
 
-	','  shift 450
-	.  reduce 41 (src line 482)
+	','  shift 465
+	.  reduce 41 (src line 484)
 
 
-state 422
+state 439
 	tfpdeftest:  tfpdef '=' test.    (30)
 
-	.  reduce 30 (src line 418)
+	.  reduce 30 (src line 419)
 
 
-state 423
+state 440
 	tfpdef:  NAME ':' test.    (45)
 
-	.  reduce 45 (src line 500)
+	.  reduce 45 (src line 502)
 
 
-state 424
-	arguments:  arguments ',' argument.    (290)
+state 441
+	arguments:  arguments ',' argument.    (299)
 
-	.  reduce 290 (src line 1832)
-
-
-state 425
-	arglist:  optional_arguments '*' test.arguments2 
-	arglist:  optional_arguments '*' test.arguments2 ',' STARSTAR test 
-	arguments2: .    (293)
-
-	.  reduce 293 (src line 1847)
-
-	arguments2  goto 451
-
-state 426
-	arglist:  optional_arguments STARSTAR test.    (298)
-
-	.  reduce 298 (src line 1883)
+	.  reduce 299 (src line 1884)
 
 
-state 427
-	argument:  test '=' test.    (301)
+state 442
+	argument:  test COLONEQ test.    (303)
 
-	.  reduce 301 (src line 1905)
+	.  reduce 303 (src line 1910)
 
 
-state 428
+state 443
+	argument:  test '=' test.    (306)
+
+	.  reduce 306 (src line 1923)
+
+
+state 444
 	import_from_arg:  '(' import_as_names optional_comma.')' 
 
-	')'  shift 452
+	')'  shift 466
 	.  error
 
 
-state 429
-	import_as_names:  import_as_names ',' import_as_name.    (139)
+state 445
+	import_as_names:  import_as_names ',' import_as_name.    (141)
 
-	.  reduce 139 (src line 994)
-
-
-state 430
-	import_as_name:  NAME AS NAME.    (135)
-
-	.  reduce 135 (src line 973)
+	.  reduce 141 (src line 1005)
 
 
-state 431
+state 446
+	import_as_name:  NAME AS NAME.    (137)
+
+	.  reduce 137 (src line 984)
+
+
+state 447
 	vfpdeftests:  vfpdeftests.',' vfpdeftest 
 	varargslist:  vfpdeftests1 ',' '*' optional_vfpdef vfpdeftests.    (55)
 	varargslist:  vfpdeftests1 ',' '*' optional_vfpdef vfpdeftests.',' STARSTAR vfpdef 
 
-	','  shift 453
-	.  reduce 55 (src line 563)
-
-
-state 432
-	vfpdeftests:  vfpdeftests ',' vfpdeftest.    (49)
-
-	.  reduce 49 (src line 522)
-
-
-state 433
-	varargslist:  '*' optional_vfpdef vfpdeftests ',' STARSTAR.vfpdef 
-
-	NAME  shift 166
-	.  error
-
-	vfpdef  goto 454
-
-state 434
-	subscripts:  subscripts ',' subscript.    (262)
-
-	.  reduce 262 (src line 1663)
-
-
-state 435
-	subscript:  test ':' sliceop.    (270)
-
-	.  reduce 270 (src line 1709)
-
-
-state 436
-	subscript:  test ':' test.    (271)
-	subscript:  test ':' test.sliceop 
-
-	':'  shift 403
-	.  reduce 271 (src line 1713)
-
-	sliceop  goto 455
-
-state 437
-	subscript:  ':' test sliceop.    (268)
-
-	.  reduce 268 (src line 1701)
-
-
-state 438
-	sliceop:  ':' test.    (274)
-
-	.  reduce 274 (src line 1727)
-
-
-state 439
-	or_test:  or_test.OR and_test 
-	comp_for:  FOR exprlist IN or_test.    (304)
-	comp_for:  FOR exprlist IN or_test.comp_iter 
-
-	FOR  shift 284
-	IF  shift 459
-	OR  shift 156
-	.  reduce 304 (src line 1928)
-
-	comp_if  goto 458
-	comp_iter  goto 456
-	comp_for  goto 457
-
-state 440
-	test_colon_tests:  test_colon_tests ',' test ':' test.    (283)
-
-	.  reduce 283 (src line 1784)
-
-
-state 441
-	elifs:  elifs ELIF test.':' suite 
-
-	':'  shift 460
-	.  error
-
-
-state 442
-	optional_else:  ELSE ':' suite.    (163)
-
-	.  reduce 163 (src line 1119)
-
-
-state 443
-	for_stmt:  FOR exprlist IN testlist ':' suite optional_else.    (166)
-
-	.  reduce 166 (src line 1151)
-
-
-state 444
-	except_clauses:  except_clauses except_clause ':' suite.    (168)
-
-	.  reduce 168 (src line 1163)
-
-
-state 445
-	try_stmt:  TRY ':' suite except_clauses ELSE ':' suite.    (170)
-	try_stmt:  TRY ':' suite except_clauses ELSE ':' suite.FINALLY ':' suite 
-
-	FINALLY  shift 461
-	.  reduce 170 (src line 1174)
-
-
-state 446
-	try_stmt:  TRY ':' suite except_clauses FINALLY ':' suite.    (171)
-
-	.  reduce 171 (src line 1178)
-
-
-state 447
-	except_clause:  EXCEPT test AS.NAME 
-
-	NAME  shift 462
-	.  error
+	','  shift 467
+	.  reduce 55 (src line 566)
 
 
 state 448
+	vfpdeftests:  vfpdeftests ',' vfpdeftest.    (49)
+
+	.  reduce 49 (src line 524)
+
+
+state 449
+	varargslist:  '*' optional_vfpdef vfpdeftests ',' STARSTAR.vfpdef 
+
+	NAME  shift 168
+	.  error
+
+	vfpdef  goto 468
+
+state 450
+	subscripts:  subscripts ',' subscript.    (270)
+
+	.  reduce 270 (src line 1708)
+
+
+state 451
+	subscript:  ':' test sliceop.    (276)
+
+	.  reduce 276 (src line 1746)
+
+
+state 452
+	sliceop:  ':' test.    (282)
+
+	.  reduce 282 (src line 1772)
+
+
+state 453
+	subscript:  test ':' sliceop.    (278)
+
+	.  reduce 278 (src line 1754)
+
+
+state 454
+	subscript:  test ':' test.    (279)
+	subscript:  test ':' test.sliceop 
+
+	':'  shift 421
+	.  reduce 279 (src line 1758)
+
+	sliceop  goto 469
+
+state 455
+	or_test:  or_test.OR and_test 
+	comp_for:  FOR exprlist IN or_test.    (309)
+	comp_for:  FOR exprlist IN or_test.comp_iter 
+
+	FOR  shift 292
+	IF  shift 473
+	OR  shift 158
+	.  reduce 309 (src line 1946)
+
+	comp_if  goto 472
+	comp_iter  goto 470
+	comp_for  goto 471
+
+state 456
+	elifs:  elifs ELIF namedexpr_test.':' suite 
+
+	':'  shift 474
+	.  error
+
+
+state 457
+	optional_else:  ELSE ':' suite.    (165)
+
+	.  reduce 165 (src line 1130)
+
+
+state 458
+	for_stmt:  FOR exprlist IN testlist_star_expr ':' suite optional_else.    (168)
+
+	.  reduce 168 (src line 1162)
+
+
+state 459
+	except_clauses:  except_clauses except_clause ':' suite.    (170)
+
+	.  reduce 170 (src line 1174)
+
+
+state 460
+	try_stmt:  TRY ':' suite except_clauses ELSE ':' suite.    (172)
+	try_stmt:  TRY ':' suite except_clauses ELSE ':' suite.FINALLY ':' suite 
+
+	FINALLY  shift 475
+	.  reduce 172 (src line 1185)
+
+
+state 461
+	try_stmt:  TRY ':' suite except_clauses FINALLY ':' suite.    (173)
+
+	.  reduce 173 (src line 1189)
+
+
+state 462
+	except_clause:  EXCEPT test AS.NAME 
+
+	NAME  shift 476
+	.  error
+
+
+state 463
 	typedargslist:  tfpdeftests1 ',' '*' optional_tfpdef.tfpdeftests 
 	typedargslist:  tfpdeftests1 ',' '*' optional_tfpdef.tfpdeftests ',' STARSTAR tfpdef 
 	tfpdeftests: .    (31)
 
-	.  reduce 31 (src line 424)
+	.  reduce 31 (src line 425)
 
-	tfpdeftests  goto 463
+	tfpdeftests  goto 477
 
-state 449
+state 464
 	typedargslist:  tfpdeftests1 ',' STARSTAR tfpdef.    (40)
 
-	.  reduce 40 (src line 478)
+	.  reduce 40 (src line 480)
 
 
-state 450
+state 465
 	tfpdeftests:  tfpdeftests ','.tfpdeftest 
 	typedargslist:  '*' optional_tfpdef tfpdeftests ','.STARSTAR tfpdef 
 
-	NAME  shift 315
-	STARSTAR  shift 465
+	NAME  shift 327
+	STARSTAR  shift 479
 	.  error
 
-	tfpdeftest  goto 464
-	tfpdef  goto 314
+	tfpdeftest  goto 478
+	tfpdef  goto 326
 
-state 451
-	arguments2:  arguments2.',' argument 
-	arglist:  optional_arguments '*' test arguments2.    (296)
-	arglist:  optional_arguments '*' test arguments2.',' STARSTAR test 
+state 466
+	import_from_arg:  '(' import_as_names optional_comma ')'.    (133)
 
-	','  shift 466
-	.  reduce 296 (src line 1862)
+	.  reduce 133 (src line 964)
 
 
-state 452
-	import_from_arg:  '(' import_as_names optional_comma ')'.    (131)
-
-	.  reduce 131 (src line 953)
-
-
-state 453
+state 467
 	vfpdeftests:  vfpdeftests ','.vfpdeftest 
 	varargslist:  vfpdeftests1 ',' '*' optional_vfpdef vfpdeftests ','.STARSTAR vfpdef 
 
-	NAME  shift 166
-	STARSTAR  shift 467
+	NAME  shift 168
+	STARSTAR  shift 480
 	.  error
 
-	vfpdeftest  goto 432
-	vfpdef  goto 165
+	vfpdeftest  goto 448
+	vfpdef  goto 167
 
-state 454
+state 468
 	varargslist:  '*' optional_vfpdef vfpdeftests ',' STARSTAR vfpdef.    (59)
 
-	.  reduce 59 (src line 579)
+	.  reduce 59 (src line 582)
 
 
-state 455
-	subscript:  test ':' test sliceop.    (272)
+state 469
+	subscript:  test ':' test sliceop.    (280)
 
-	.  reduce 272 (src line 1717)
-
-
-state 456
-	comp_for:  FOR exprlist IN or_test comp_iter.    (305)
-
-	.  reduce 305 (src line 1938)
+	.  reduce 280 (src line 1762)
 
 
-state 457
-	comp_iter:  comp_for.    (302)
+state 470
+	comp_for:  FOR exprlist IN or_test comp_iter.    (310)
 
-	.  reduce 302 (src line 1916)
-
-
-state 458
-	comp_iter:  comp_if.    (303)
-
-	.  reduce 303 (src line 1922)
+	.  reduce 310 (src line 1956)
 
 
-state 459
+state 471
+	comp_iter:  comp_for.    (307)
+
+	.  reduce 307 (src line 1934)
+
+
+state 472
+	comp_iter:  comp_if.    (308)
+
+	.  reduce 308 (src line 1940)
+
+
+state 473
 	comp_if:  IF.test_nocond 
 	comp_if:  IF.test_nocond comp_iter 
 
@@ -6523,7 +6791,7 @@ state 459
 	FALSE  shift 90
 	NONE  shift 88
 	TRUE  shift 89
-	LAMBDA  shift 471
+	LAMBDA  shift 484
 	NOT  shift 67
 	'('  shift 81
 	'['  shift 82
@@ -6544,16 +6812,16 @@ state 459
 	power  goto 79
 	atom  goto 80
 	not_test  goto 66
-	test_nocond  goto 468
-	lambdef_nocond  goto 470
-	or_test  goto 469
+	test_nocond  goto 481
+	lambdef_nocond  goto 483
+	or_test  goto 482
 	and_test  goto 64
 	comparison  goto 68
 
-state 460
-	elifs:  elifs ELIF test ':'.suite 
+state 474
+	elifs:  elifs ELIF namedexpr_test ':'.suite 
 
-	NEWLINE  shift 225
+	NEWLINE  shift 232
 	NAME  shift 84
 	STRING  shift 91
 	NUMBER  shift 85
@@ -6585,9 +6853,9 @@ state 460
 	.  error
 
 	strings  goto 86
-	simple_stmt  goto 224
+	simple_stmt  goto 231
 	small_stmts  goto 8
-	suite  goto 472
+	suite  goto 485
 	small_stmt  goto 17
 	expr_stmt  goto 26
 	del_stmt  goto 27
@@ -6625,141 +6893,101 @@ state 460
 	yield_expr  goto 54
 	test_or_star_exprs  goto 49
 
-state 461
+state 475
 	try_stmt:  TRY ':' suite except_clauses ELSE ':' suite FINALLY.':' suite 
 
-	':'  shift 473
+	':'  shift 486
 	.  error
 
 
-state 462
-	except_clause:  EXCEPT test AS NAME.    (180)
+state 476
+	except_clause:  EXCEPT test AS NAME.    (182)
 
-	.  reduce 180 (src line 1228)
+	.  reduce 182 (src line 1239)
 
 
-state 463
+state 477
 	tfpdeftests:  tfpdeftests.',' tfpdeftest 
 	typedargslist:  tfpdeftests1 ',' '*' optional_tfpdef tfpdeftests.    (38)
 	typedargslist:  tfpdeftests1 ',' '*' optional_tfpdef tfpdeftests.',' STARSTAR tfpdef 
 
-	','  shift 474
-	.  reduce 38 (src line 470)
+	','  shift 487
+	.  reduce 38 (src line 472)
 
 
-state 464
+state 478
 	tfpdeftests:  tfpdeftests ',' tfpdeftest.    (32)
 
-	.  reduce 32 (src line 429)
+	.  reduce 32 (src line 430)
 
 
-state 465
+state 479
 	typedargslist:  '*' optional_tfpdef tfpdeftests ',' STARSTAR.tfpdef 
 
-	NAME  shift 315
+	NAME  shift 327
 	.  error
 
-	tfpdef  goto 475
+	tfpdef  goto 488
 
-state 466
-	arguments2:  arguments2 ','.argument 
-	arglist:  optional_arguments '*' test arguments2 ','.STARSTAR test 
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	STARSTAR  shift 477
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  error
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 322
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-	argument  goto 476
-
-state 467
+state 480
 	varargslist:  vfpdeftests1 ',' '*' optional_vfpdef vfpdeftests ',' STARSTAR.vfpdef 
 
-	NAME  shift 166
+	NAME  shift 168
 	.  error
 
-	vfpdef  goto 478
+	vfpdef  goto 489
 
-state 468
-	comp_if:  IF test_nocond.    (306)
+state 481
+	comp_if:  IF test_nocond.    (311)
 	comp_if:  IF test_nocond.comp_iter 
 
-	FOR  shift 284
-	IF  shift 459
-	.  reduce 306 (src line 1950)
+	FOR  shift 292
+	IF  shift 473
+	.  reduce 311 (src line 1968)
 
-	comp_if  goto 458
-	comp_iter  goto 479
-	comp_for  goto 457
+	comp_if  goto 472
+	comp_iter  goto 490
+	comp_for  goto 471
 
-state 469
-	test_nocond:  or_test.    (188)
+state 482
+	test_nocond:  or_test.    (196)
 	or_test:  or_test.OR and_test 
 
-	OR  shift 156
-	.  reduce 188 (src line 1269)
+	OR  shift 158
+	.  reduce 196 (src line 1312)
 
 
-state 470
-	test_nocond:  lambdef_nocond.    (189)
+state 483
+	test_nocond:  lambdef_nocond.    (197)
 
-	.  reduce 189 (src line 1274)
+	.  reduce 197 (src line 1317)
 
 
-state 471
+state 484
 	lambdef_nocond:  LAMBDA.':' test_nocond 
 	lambdef_nocond:  LAMBDA.varargslist ':' test_nocond 
 
-	NAME  shift 166
-	STARSTAR  shift 163
-	':'  shift 480
-	'*'  shift 162
+	NAME  shift 168
+	STARSTAR  shift 165
+	':'  shift 491
+	'*'  shift 164
 	.  error
 
-	vfpdeftest  goto 164
-	vfpdef  goto 165
-	vfpdeftests1  goto 161
-	varargslist  goto 481
+	vfpdeftest  goto 166
+	vfpdef  goto 167
+	vfpdeftests1  goto 163
+	varargslist  goto 492
 
-state 472
-	elifs:  elifs ELIF test ':' suite.    (161)
+state 485
+	elifs:  elifs ELIF namedexpr_test ':' suite.    (163)
 
-	.  reduce 161 (src line 1103)
+	.  reduce 163 (src line 1114)
 
 
-state 473
+state 486
 	try_stmt:  TRY ':' suite except_clauses ELSE ':' suite FINALLY ':'.suite 
 
-	NEWLINE  shift 225
+	NEWLINE  shift 232
 	NAME  shift 84
 	STRING  shift 91
 	NUMBER  shift 85
@@ -6791,9 +7019,9 @@ state 473
 	.  error
 
 	strings  goto 86
-	simple_stmt  goto 224
+	simple_stmt  goto 231
 	small_stmts  goto 8
-	suite  goto 482
+	suite  goto 493
 	small_stmt  goto 17
 	expr_stmt  goto 26
 	del_stmt  goto 27
@@ -6831,79 +7059,36 @@ state 473
 	yield_expr  goto 54
 	test_or_star_exprs  goto 49
 
-state 474
+state 487
 	tfpdeftests:  tfpdeftests ','.tfpdeftest 
 	typedargslist:  tfpdeftests1 ',' '*' optional_tfpdef tfpdeftests ','.STARSTAR tfpdef 
 
-	NAME  shift 315
-	STARSTAR  shift 483
+	NAME  shift 327
+	STARSTAR  shift 494
 	.  error
 
-	tfpdeftest  goto 464
-	tfpdef  goto 314
+	tfpdeftest  goto 478
+	tfpdef  goto 326
 
-state 475
+state 488
 	typedargslist:  '*' optional_tfpdef tfpdeftests ',' STARSTAR tfpdef.    (42)
 
-	.  reduce 42 (src line 486)
+	.  reduce 42 (src line 488)
 
 
-state 476
-	arguments2:  arguments2 ',' argument.    (294)
-
-	.  reduce 294 (src line 1851)
-
-
-state 477
-	arglist:  optional_arguments '*' test arguments2 ',' STARSTAR.test 
-
-	NAME  shift 84
-	STRING  shift 91
-	NUMBER  shift 85
-	ELIPSIS  shift 87
-	FALSE  shift 90
-	NONE  shift 88
-	TRUE  shift 89
-	LAMBDA  shift 65
-	NOT  shift 67
-	'('  shift 81
-	'['  shift 82
-	'+'  shift 76
-	'-'  shift 77
-	'{'  shift 83
-	'~'  shift 78
-	.  error
-
-	strings  goto 86
-	expr  goto 69
-	xor_expr  goto 70
-	and_expr  goto 71
-	shift_expr  goto 72
-	arith_expr  goto 73
-	term  goto 74
-	factor  goto 75
-	power  goto 79
-	atom  goto 80
-	test  goto 484
-	not_test  goto 66
-	lambdef  goto 62
-	or_test  goto 61
-	and_test  goto 64
-	comparison  goto 68
-
-state 478
+state 489
 	varargslist:  vfpdeftests1 ',' '*' optional_vfpdef vfpdeftests ',' STARSTAR vfpdef.    (56)
 
-	.  reduce 56 (src line 567)
+	.  reduce 56 (src line 570)
 
 
-state 479
-	comp_if:  IF test_nocond comp_iter.    (307)
+state 490
+	comp_if:  IF test_nocond comp_iter.    (312)
 
-	.  reduce 307 (src line 1956)
+	.  reduce 312 (src line 1974)
 
 
-state 480
+state 491
 	lambdef_nocond:  LAMBDA ':'.test_nocond 
 
 	NAME  shift 84
@@ -6913,7 +7098,7 @@ state 480
 	FALSE  shift 90
 	NONE  shift 88
 	TRUE  shift 89
-	LAMBDA  shift 471
+	LAMBDA  shift 484
 	NOT  shift 67
 	'('  shift 81
 	'['  shift 82
@@ -6934,46 +7119,40 @@ state 480
 	power  goto 79
 	atom  goto 80
 	not_test  goto 66
-	test_nocond  goto 485
-	lambdef_nocond  goto 470
-	or_test  goto 469
+	test_nocond  goto 495
+	lambdef_nocond  goto 483
+	or_test  goto 482
 	and_test  goto 64
 	comparison  goto 68
 
-state 481
+state 492
 	lambdef_nocond:  LAMBDA varargslist.':' test_nocond 
 
-	':'  shift 486
+	':'  shift 496
 	.  error
 
 
-state 482
-	try_stmt:  TRY ':' suite except_clauses ELSE ':' suite FINALLY ':' suite.    (172)
+state 493
+	try_stmt:  TRY ':' suite except_clauses ELSE ':' suite FINALLY ':' suite.    (174)
 
-	.  reduce 172 (src line 1182)
+	.  reduce 174 (src line 1193)
 
 
-state 483
+state 494
 	typedargslist:  tfpdeftests1 ',' '*' optional_tfpdef tfpdeftests ',' STARSTAR.tfpdef 
 
-	NAME  shift 315
+	NAME  shift 327
 	.  error
 
-	tfpdef  goto 487
+	tfpdef  goto 497
 
-state 484
-	arglist:  optional_arguments '*' test arguments2 ',' STARSTAR test.    (297)
+state 495
+	lambdef_nocond:  LAMBDA ':' test_nocond.    (200)
 
-	.  reduce 297 (src line 1872)
-
-
-state 485
-	lambdef_nocond:  LAMBDA ':' test_nocond.    (192)
-
-	.  reduce 192 (src line 1290)
+	.  reduce 200 (src line 1333)
 
 
-state 486
+state 496
 	lambdef_nocond:  LAMBDA varargslist ':'.test_nocond 
 
 	NAME  shift 84
@@ -6983,7 +7162,7 @@ state 486
 	FALSE  shift 90
 	NONE  shift 88
 	TRUE  shift 89
-	LAMBDA  shift 471
+	LAMBDA  shift 484
 	NOT  shift 67
 	'('  shift 81
 	'['  shift 82
@@ -7004,33 +7183,33 @@ state 486
 	power  goto 79
 	atom  goto 80
 	not_test  goto 66
-	test_nocond  goto 488
-	lambdef_nocond  goto 470
-	or_test  goto 469
+	test_nocond  goto 498
+	lambdef_nocond  goto 483
+	or_test  goto 482
 	and_test  goto 64
 	comparison  goto 68
 
-state 487
+state 497
 	typedargslist:  tfpdeftests1 ',' '*' optional_tfpdef tfpdeftests ',' STARSTAR tfpdef.    (39)
 
-	.  reduce 39 (src line 474)
+	.  reduce 39 (src line 476)
 
 
-state 488
-	lambdef_nocond:  LAMBDA varargslist ':' test_nocond.    (193)
+state 498
+	lambdef_nocond:  LAMBDA varargslist ':' test_nocond.    (201)
 
-	.  reduce 193 (src line 1296)
+	.  reduce 201 (src line 1339)
 
 
-92 terminals, 125 nonterminals
-311 grammar rules, 489/16000 states
+93 terminals, 126 nonterminals
+316 grammar rules, 499/16000 states
 0 shift/reduce, 0 reduce/reduce conflicts reported
-174 working sets used
-memory: parser 2661/240000
-215 extra closures
-1903 shift entries, 3 exceptions
-303 goto entries
-1644 entries saved by goto default
-Optimizer space used: output 1441/240000
-1441 table entries, 530 zero
-maximum spread: 92, maximum offset: 486
+175 working sets used
+memory: parser 2821/240000
+219 extra closures
+1964 shift entries, 1 exceptions
+317 goto entries
+1694 entries saved by goto default
+Optimizer space used: output 1499/240000
+1499 table entries, 549 zero
+maximum spread: 93, maximum offset: 496
