@@ -321,6 +321,10 @@ func (a *BigInt) M__rdivmod__(other Object) (Object, Object, error) {
 
 // Raise to the power a**b or if m != nil, a**b mod m
 func (a *BigInt) pow(b, m *BigInt) (Object, error) {
+	// Exp ignores a modulus of 0, and the sign of a negative one.
+	if m != nil && (*big.Int)(m).Sign() == 0 {
+		return nil, ExceptionNewf(ValueError, "pow() 3rd argument cannot be 0")
+	}
 	// -ve power => make float
 	if (*big.Int)(b).Sign() < 0 {
 		if m != nil {
@@ -336,7 +340,11 @@ func (a *BigInt) pow(b, m *BigInt) (Object, error) {
 		}
 		return fa.M__pow__(fb, None)
 	}
-	return (*BigInt)(new(big.Int).Exp((*big.Int)(a), (*big.Int)(b), (*big.Int)(m))).MaybeInt(), nil
+	r := new(big.Int).Exp((*big.Int)(a), (*big.Int)(b), (*big.Int)(m))
+	if m != nil && (*big.Int)(m).Sign() < 0 && r.Sign() != 0 {
+		r.Add(r, (*big.Int)(m))
+	}
+	return (*BigInt)(r).MaybeInt(), nil
 }
 
 func (a *BigInt) M__pow__(other, modulus Object) (Object, error) {

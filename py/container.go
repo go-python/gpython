@@ -326,6 +326,25 @@ func isSame(a, b Object) bool {
 	return reflect.TypeOf(a) == reflect.TypeOf(b) && reflect.TypeOf(a).Comparable() && a == b
 }
 
+// Is reports whether a is b. A tuple and bytes are the same when they share their items.
+func Is(a, b Object) bool {
+	typ := reflect.TypeOf(a)
+	if typ != reflect.TypeOf(b) {
+		return false
+	}
+	if typ == nil || typ.Comparable() {
+		return a == b
+	}
+	x, y := reflect.ValueOf(a), reflect.ValueOf(b)
+	switch typ.Kind() {
+	case reflect.Slice:
+		return x.Len() == y.Len() && (x.Len() == 0 || x.Pointer() == y.Pointer())
+	case reflect.Map:
+		return x.Pointer() == y.Pointer()
+	}
+	return false
+}
+
 // iterDepth returns how many iterators are in each other when a new one reads from
 // iters, or an error when there are too many.
 func iterDepth(iters ...Object) (int, error) {

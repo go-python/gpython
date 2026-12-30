@@ -692,7 +692,7 @@ func count_set_bits(n int64) int64 {
 /* factorial_partial_product: Compute product(range(start, stop, 2)) using
  * divide and conquer.  Assumes start and stop are odd and stop > start.
  * max_bits must be >= bit_length(stop - 2). */
-func factorial_partial_product(start int64, stop int64, max_bits int64) (py.Object, error) {
+func factorial_partial_product(limits *py.Limits, start int64, stop int64, max_bits int64) (py.Object, error) {
 	var midpoint, num_operands int64
 	var left, right, result py.Object
 	var err error
@@ -724,13 +724,17 @@ func factorial_partial_product(start int64, stop int64, max_bits int64) (py.Obje
 		return py.Int(total), nil
 	}
 
+	if err = limits.Check(); err != nil {
+		return nil, err
+	}
+
 	/* find midpoint of range(start, stop), rounded up to next odd number. */
 	midpoint = (start + num_operands) | 1
-	left, err = factorial_partial_product(start, midpoint, bit_length(midpoint-2))
+	left, err = factorial_partial_product(limits, start, midpoint, bit_length(midpoint-2))
 	if err != nil {
 		return nil, err
 	}
-	right, err = factorial_partial_product(midpoint, stop, max_bits)
+	right, err = factorial_partial_product(limits, midpoint, stop, max_bits)
 	if err != nil {
 		return nil, err
 	}
@@ -742,7 +746,7 @@ func factorial_partial_product(start int64, stop int64, max_bits int64) (py.Obje
 }
 
 /* factorial_odd_part:  compute the odd part of factorial(n). */
-func factorial_odd_part(n int64) (py.Object, error) {
+func factorial_odd_part(limits *py.Limits, n int64) (py.Object, error) {
 	var v, lower, upper int64
 	var partial, tmp, inner, outer py.Object
 	var err error
@@ -762,8 +766,11 @@ func factorial_odd_part(n int64) (py.Object, error) {
 		/* Here inner is the product of all odd integers j in the range (0,
 		   n/2**(i+1)].  The factorial_partial_product call below gives the
 		   product of all odd integers j in the range (n/2**(i+1), n/2**i]. */
-		partial, err = factorial_partial_product(lower, upper, bit_length(upper-2))
+		partial, err = factorial_partial_product(limits, lower, upper, bit_length(upper-2))
 		if err != nil {
+			return nil, err
+		}
+		if err = limits.Check(); err != nil {
 			return nil, err
 		}
 		/* inner *= partial */
@@ -819,9 +826,15 @@ func math_factorial(self py.Object, arg py.Object) (py.Object, error) {
 		return smallFactorials[x], nil
 	}
 
+	limits := py.ContextLimits(self.(*py.Module).Context)
+	/* log2(x!) from Stirling's formula, a bit less than the size of the result */
+	if err = limits.Int(int64(math.Min(float64(x)*(math.Log2(float64(x))-math.Log2E), 1<<62))); err != nil {
+		return nil, err
+	}
+
 	/* else express in the form odd_part * 2**two_valuation, and compute as
 	   odd_part << two_valuation. */
-	odd_part, err = factorial_odd_part(x)
+	odd_part, err = factorial_odd_part(limits, x)
 	if err != nil {
 		return nil, err
 	}

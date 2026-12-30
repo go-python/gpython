@@ -97,6 +97,10 @@ When a limit is reached, `err` is the error of the Go context or a
   * `MaxAlloc` is an estimate of everything a script makes, also of what it no
     longer uses. It is not a hard limit of the process. Run hostile code in a
     separate process with a limit of the operating system.
+  * Set `MaxAlloc` for the time limit as well. A calculation with large numbers, such as
+    `3 ** 10**9`, can not be stopped, so it is refused when memory is limited.
+  * Limit the length of the source you give to `py.Compile`, which is not stopped or
+    counted. `eval`, `exec` and `compile` in a script are counted.
   * A Go function that is given to a script has to watch the Go context itself.
   * Use a `py.Context` from one goroutine at a time.
 
@@ -108,6 +112,7 @@ Not supported:
   * `[*a, *b]`, `{**a}`, `1_000`, `:=`, `match`, `async` and annotations of variables
   * classes that extend a built-in type other than an exception, such as `class A(list)`
   * `__hash__`: an instance is only the same key as itself
+  * reading an int of more than 262144 digits, `int()` gives a `ValueError`
   * the same random numbers as CPython after `random.seed()`
 
 ## Getting Started

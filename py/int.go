@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"math/bits"
 	"strconv"
 	"strings"
 )
@@ -156,6 +157,11 @@ func IntFromString(str string, base int) (Object, error) {
 			i = -i
 		}
 		return Int(i), nil
+	}
+
+	// This takes seconds for a large number, and can not be stopped.
+	if len(s) > maxIntBits/bits.Len(uint(convertBase-1)) {
+		return nil, ExceptionNewf(ValueError, "number is too large to read: it has %d digits", len(s))
 	}
 
 	// The base argument must be 0 or a value from 2 through

@@ -135,6 +135,79 @@ func TestMemory(t *testing.T) {
 	}
 }
 
+// A calculation with large numbers can not be stopped halfway, so it is refused.
+func TestLargeNumbers(t *testing.T) {
+	memory := "script uses too much memory"
+	for source, want := range map[string]string{
+		"import math\nmath.factorial(10**7)":                                            memory,
+		"import math\nmath.factorial(2**62)":                                            memory,
+		"import math\nlist(map(math.factorial, [10**7]))":                               memory,
+		"import math\nsorted([10**7, 10**7], key=math.factorial)":                       memory,
+		"pow(7, 7**300000, 7**300001)":                                                  memory,
+		"(7).__pow__(7**300000, 7**300001)":                                             memory,
+		"list(map(pow, [7], [7**300000], [7**300001]))":                                 memory,
+		"pow(3, 10**9, None)":                                                           memory,
+		"pow(3, 10**9, 0)":                                                              "ValueError",
+		"int('9' * 3000000)":                                                            "ValueError",
+		"int('-' + 'z' * 3000000, 36)":                                                  "ValueError",
+		"sorted(['9' * 3000000] * 2, key=int)":                                          "ValueError",
+		"max(['9' * 3000000] * 2, key=int)":                                             "ValueError",
+		"eval('9' * 3000000)":                                                           memory,
+		"exec('x=1;' * 3000000)":                                                        memory,
+		"compile(source='1,' * 3000000, filename='', mode='eval')":                      memory,
+		"list(map(eval, ['9' * 3000000]))":                                              memory,
+		"exec('x = ' + '9' * 300000)":                                                   "large",
+		"exec('x = 1;' * 20000 + 'print(x)')":                                           "1\n",
+		"import math\nprint(math.factorial(25), len(str(math.factorial(20000))))":       "15511210043330985984000000 77338\n",
+		"m = 2**4096 - 17\nprint(pow(3, m - 2, m) * 3 < m * 3, pow(3, 200, 13))":        "True 9\n",
+		"print(pow(2, 3, -5), pow(5, 2, -5), pow(-2, 3, 5), pow(2, 0, 1))":              "-2 0 2 0\n",
+		"print(int('9' * 200000) == 10**200000 - 1, int('f' * 100, 16) == 16**100 - 1)": "True True\n",
+	} {
+		source, want := source, want
+		t.Run(source, func(t *testing.T) {
+			t.Parallel()
+			start := time.Now()
+			out, err := run(t, source, py.ContextOpts{MaxAlloc: 64 << 20})
+			if got := out + fmt.Sprint(err); !strings.Contains(got, want) || err == nil && out != want {
+				t.Errorf("got %.200q, %.200v", out, err)
+			}
+			if d := time.Since(start); d > 5*time.Second {
+				t.Errorf("took %s", d)
+			}
+		})
+	}
+}
+
+// The time limit also works in factorial when the memory is not limited.
+func TestFactorialDeadline(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	if _, err := run(t, "import math\nmath.factorial(10**6)", py.ContextOpts{GoContext: ctx}); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("got error %v", err)
+	}
+	if d := time.Since(start); d > 5*time.Second {
+		t.Errorf("stopped after %s", d)
+	}
+}
+
+func TestIs(t *testing.T) {
+	out, err := run(t, `
+a, b = (1, [2]), (1, [2])
+print(a is a, a is b, a is not a, a is not b, a is None, a is 1)
+c, d = bytes([1, 2]), bytes([1, 2])
+print(c is c, c is d, c is not d, c is a)
+e, f = {}, {}
+print(e is e, e is f, [] is [], None is None, True is True, tuple() is ())
+def g(*args, **kwargs): return args is args, kwargs is kwargs, kwargs is e
+print(g(1, x=2), int is int, len is len, g is g)
+`, py.ContextOpts{})
+	want := "True False False True False False\nTrue False True False\nTrue False False True True True\n(True, True, False) True True True\n"
+	if err != nil || out != want {
+		t.Errorf("got %q, %v", out, err)
+	}
+}
+
 // These would exhaust the stack of Go, which ends the whole program.
 func TestRecursion(t *testing.T) {
 	for name, source := range map[string]string{
