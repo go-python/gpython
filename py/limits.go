@@ -19,7 +19,9 @@ const DefaultMaxDepth = 1000
 const (
 	entrySize  = 128     // about the bytes of an item in a dict, or of a small object
 	objectSize = 16      // bytes of an item in a list or tuple
-	maxIntBits = 1 << 20 // size of an int when memory is limited, a larger one takes seconds to calculate
+	sourceSize = 100     // about the bytes that compiling a character of source takes
+	maxIntBits = 1 << 20 // size of an int when memory is limited, or read from a text. A larger one takes seconds to calculate
+	maxPowMod  = 1 << 28 // work of pow(a, b, m) when memory is limited, about a third of a second
 	checkEvery = 1024    // instructions, or items, between looking at the clock
 )
 
@@ -210,6 +212,15 @@ func (l *Limits) checkInt(bits int64) error {
 	return l.Alloc(bits / 8)
 }
 
+// Int counts the memory of an int of a number of bits, for Go code that is about to
+// calculate one. It returns an error when that can take too long to stop in time.
+func (l *Limits) Int(bits int64) error {
+	if !l.limitsMemory() {
+		return nil
+	}
+	return l.checkInt(bits)
+}
+
 // Add counts the memory of a + b, before it is calculated.
 func (l *Limits) Add(a, b Object) error {
 	if !l.limitsMemory() {
@@ -279,6 +290,23 @@ func (l *Limits) Pow(a, b Object) error {
 	return l.checkInt(aBits * int64(exponent))
 }
 
+// powMod limits the time of pow(a, b, m), which needs little memory.
+func (l *Limits) powMod(b, m Object) error {
+	if !l.limitsMemory() {
+		return nil
+	}
+	bBits, bInt := intBits(b)
+	mBits, mInt := intBits(m)
+	if !bInt || !mInt {
+		return nil // The operation gives the error
+	}
+	words := mBits/64 + 1
+	if words > maxPowMod/words || bBits > maxPowMod/(words*words) {
+		return l.Alloc(l.maxAlloc + 1)
+	}
+	return nil
+}
+
 // Lshift counts the memory of a << b, before it is calculated.
 func (l *Limits) Lshift(a, b Object) error {
 	if !l.limitsMemory() {
@@ -342,6 +370,14 @@ func (l *Limits) Call(fn Object, args Tuple, kwargs StringDict) error {
 		if f.self != nil {
 			return l.callMethod(f.self, f.Name, args)
 		}
+		switch f.Name {
+		case "eval", "exec", "compile":
+			source := kwargs["source"]
+			if len(args) > 0 {
+				source = args[0]
+			}
+			return l.allocTimes(sourceSize, sizeOf(source))
+		}
 		if len(args) == 0 {
 			return nil
 		}
@@ -350,8 +386,11 @@ func (l *Limits) Call(fn Object, args Tuple, kwargs StringDict) error {
 		}
 		switch f.Name {
 		case "pow":
-			if len(args) == 2 {
+			switch {
+			case len(args) == 2 || len(args) == 3 && args[2] == None:
 				return l.Pow(args[0], args[1])
+			case len(args) == 3:
+				return l.powMod(args[1], args[2])
 			}
 		case "sorted":
 			return l.Alloc(sizeOf(args[0]))
@@ -390,8 +429,11 @@ func (l *Limits) callMethod(self Object, name string, args Tuple) error {
 			return l.Lshift(args[0], self)
 		}
 	}
-	if (name == "__pow__" || name == "__ipow__") && len(args) == 2 && args[1] == None {
-		return l.Pow(self, args[0])
+	if (name == "__pow__" || name == "__ipow__") && len(args) == 2 {
+		if args[1] == None {
+			return l.Pow(self, args[0])
+		}
+		return l.powMod(args[0], args[1])
 	}
 	switch self := self.(type) {
 	case String:
